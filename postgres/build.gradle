@@ -1,0 +1,44 @@
+plugins {
+    id 'java-library'
+}
+
+def postgresDriverVersion = '42.7.15'
+def migrationsDir = rootProject.file('db/migrations')
+
+dependencies {
+    // api: JDBC-репозитории возвращают типы core, они нужны и модулю cli
+    api project(':core')
+
+    // Единственная новая зависимость этапа 2: сам драйвер PostgreSQL.
+    implementation "org.postgresql:postgresql:${postgresDriverVersion}"
+}
+
+// SQL-миграции живут в корне проекта (db/migrations), чтобы их было видно
+// в репозитории. Для запуска они копируются в classpath, а рядом кладётся
+// index.txt — список файлов: читать содержимое каталога из jar нельзя.
+tasks.register('migrationIndex') {
+    def outputDir = layout.buildDirectory.dir('generated/migration-index')
+    // fileTree, а не inputs.dir: каталога миграций может ещё не быть —
+    // задача не должна падать, а просто сгенерировать пустой список.
+    inputs.files(fileTree(migrationsDir) { include '*.sql' })
+    outputs.dir(outputDir)
+    doLast {
+        def names = (migrationsDir.listFiles() ?: [] as File[])
+                .findAll { it.name.endsWith('.sql') }
+                .collect { it.name }
+                .sort()
+        File target = outputDir.get().file('db/migration/index.txt').asFile
+        target.parentFile.mkdirs()
+        target.text = names.join('\n') + '\n'
+    }
+}
+
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/migration-index'))
+
+processResources {
+    dependsOn 'migrationIndex'
+    from(migrationsDir) {
+        include '*.sql'
+        into 'db/migration'
+    }
+}

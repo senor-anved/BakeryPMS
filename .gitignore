@@ -40,5 +40,9 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+# Локальные секреты: настоящие параметры подключения к базе
+db.properties
+
 # Локальный GRADLE_USER_HOME для сборки под песочницей
 .gradle-home/
