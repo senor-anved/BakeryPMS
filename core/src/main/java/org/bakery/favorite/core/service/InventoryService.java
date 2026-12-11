@@ -1,6 +1,5 @@
 package org.bakery.favorite.core.service;
 
-import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.model.Ingredient;
 import org.bakery.favorite.core.model.Product;
 import org.bakery.favorite.core.repository.IngredientRepository;
@@ -11,11 +10,13 @@ import java.util.Objects;
 /**
  * Приём и списание со складов: сырья и готовой продукции.
  *
- * <p>Зачем сервис, если у сущностей есть {@code receive} и {@code writeOff}:
- * изменение остатка состоит из двух шагов — поменять объект и сохранить его
- * через репозиторий. Если вызывающий код забудет второй шаг, в памяти это
- * останется незамеченным, а с PostgreSQL изменение просто потеряется.
- * Сервис делает оба шага за один вызов, поэтому забыть сохранение нельзя.
+ * <p>Сервис не меняет остатки сам: изменение — это атомарная операция хранилища
+ * ({@code receive}/{@code writeOff} порта), а не «прочитать — изменить — сохранить».
+ * Иначе два одновременных поступления теряли бы одно из изменений, а два
+ * одновременных списания могли увести остаток в минус.
+ *
+ * <p>Сервис остаётся точкой входа для интерфейса: в нём живут правила уровня
+ * приложения (сейчас — только делегирование, дальше появятся проверки прав).
  */
 public class InventoryService {
 
@@ -28,41 +29,23 @@ public class InventoryService {
         this.productRepository = Objects.requireNonNull(productRepository, "productRepository");
     }
 
-    /** Принять сырьё на склад. Возвращает сохранённый снимок. */
+    /** Принять сырьё на склад. Возвращает снимок после изменения. */
     public Ingredient receiveIngredient(long ingredientId, long amount) {
-        Ingredient ingredient = requireIngredient(ingredientId);
-        ingredient.receive(amount);
-        return ingredientRepository.save(ingredient);
+        return ingredientRepository.receive(ingredientId, amount);
     }
 
-    /** Списать сырьё со склада. При нехватке — {@code InsufficientStockException}, остаток не меняется. */
+    /** Списать сырьё. При нехватке — {@code InsufficientStockException}, остаток не меняется. */
     public Ingredient writeOffIngredient(long ingredientId, long amount) {
-        Ingredient ingredient = requireIngredient(ingredientId);
-        ingredient.writeOff(amount);
-        return ingredientRepository.save(ingredient);
+        return ingredientRepository.writeOff(ingredientId, amount);
     }
 
     /** Принять готовую продукцию на склад. */
     public Product receiveProduct(long productId, long count) {
-        Product product = requireProduct(productId);
-        product.receive(count);
-        return productRepository.save(product);
+        return productRepository.receive(productId, count);
     }
 
-    /** Списать готовую продукцию со склада. При нехватке — {@code InsufficientStockException}. */
+    /** Списать готовую продукцию. При нехватке — {@code InsufficientStockException}. */
     public Product writeOffProduct(long productId, long count) {
-        Product product = requireProduct(productId);
-        product.writeOff(count);
-        return productRepository.save(product);
-    }
-
-    private Ingredient requireIngredient(long id) {
-        return ingredientRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Сырьё", id));
-    }
-
-    private Product requireProduct(long id) {
-        return productRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
+        return productRepository.writeOff(productId, count);
     }
 }

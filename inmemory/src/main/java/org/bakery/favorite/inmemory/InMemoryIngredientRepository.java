@@ -81,6 +81,28 @@ public class InMemoryIngredientRepository implements IngredientRepository {
         storage.remove(id);
     }
 
+    @Override
+    public Ingredient receive(long id, long amount) {
+        Ingredient stored = requireStored(id);
+        stored.receive(amount);
+        return copy(stored);
+    }
+
+    @Override
+    public Ingredient writeOff(long id, long amount) {
+        Ingredient stored = requireStored(id);
+        stored.writeOff(amount);
+        return copy(stored);
+    }
+
+    private Ingredient requireStored(long id) {
+        Ingredient stored = storage.get(id);
+        if (stored == null) {
+            throw new EntityNotFoundException("Сырьё", id);
+        }
+        return stored;
+    }
+
     /**
      * Занято ли название другой записью.
      *

@@ -2,7 +2,9 @@ package org.bakery.favorite.postgres;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Product;
+import org.bakery.favorite.core.model.UnitType;
 import org.bakery.favorite.core.repository.ProductRepository;
 
 import java.sql.Connection;
@@ -103,6 +105,61 @@ public final class PostgresProductRepository implements ProductRepository {
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось удалить изделие id=" + id, e);
+        }
+    }
+
+    @Override
+    public Product receive(long id, long count) {
+        requirePositive(count);
+        try (Connection connection = connectionFactory.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE products SET stock = stock + ? WHERE id = ?")) {
+            statement.setLong(1, count);
+            statement.setLong(2, id);
+            if (statement.executeUpdate() == 0) {
+                throw new EntityNotFoundException("Изделие", id);
+            }
+            return findById(connection, id).orElseThrow(() -> new DatabaseException(
+                    "Изделие id=" + id + " исчезло после приёма", null));
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось принять изделие id=" + id, e);
+        }
+    }
+
+    @Override
+    public Product writeOff(long id, long count) {
+        requirePositive(count);
+        try (Connection connection = connectionFactory.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?")) {
+            statement.setLong(1, count);
+            statement.setLong(2, id);
+            statement.setLong(3, count);
+            if (statement.executeUpdate() == 0) {
+                throw notEnoughOrMissing(connection, id, count);
+            }
+            return findById(connection, id).orElseThrow(() -> new DatabaseException(
+                    "Изделие id=" + id + " исчезло после списания", null));
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось списать изделие id=" + id, e);
+        }
+    }
+
+    /** Различить две причины, по которым UPDATE не изменил ни строки. */
+    private static RuntimeException notEnoughOrMissing(Connection connection, long id, long count)
+            throws SQLException {
+        Optional<Product> current = findById(connection, id);
+        if (current.isEmpty()) {
+            return new EntityNotFoundException("Изделие", id);
+        }
+        Product product = current.get();
+        return new InsufficientStockException(product.getName(), count, product.getStock(),
+                UnitType.PIECE);
+    }
+
+    private static void requirePositive(long count) {
+        if (count <= 0) {
+            throw new IllegalArgumentException("Количество должно быть положительным: " + count);
         }
     }
 
