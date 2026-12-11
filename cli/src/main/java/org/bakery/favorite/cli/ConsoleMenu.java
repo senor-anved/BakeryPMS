@@ -79,6 +79,9 @@ public class ConsoleMenu {
                     case "7" -> showTechCards();
                     case "8" -> createTechCard();
                     case "9" -> bake();
+                    case "10" -> deleteIngredient();
+                    case "11" -> deleteProduct();
+                    case "12" -> deleteTechCard();
                     default -> console.print("Нет такой команды");
                 }
             } catch (RuntimeException e) {
@@ -99,6 +102,9 @@ public class ConsoleMenu {
         console.print("7. Список техкарт");
         console.print("8. Создать техкарту");
         console.print("9. Испечь партию");
+        console.print("10. Удалить сырьё");
+        console.print("11. Удалить изделие");
+        console.print("12. Удалить техкарту");
         console.print("0. Выход");
     }
 
@@ -247,6 +253,47 @@ public class ConsoleMenu {
                     .append(Quantity.format(ingredient.getUnitType(), entry.getValue()));
         }
         return text.toString();
+    }
+
+    private void deleteIngredient() {
+        long id = console.askLong("Номер сырья: ");
+        Ingredient ingredient = requireIngredient(id);
+
+        for (TechCard card : techCardRepository.findAll()) {
+            for (TechCardItem item : card.getItems()) {
+                if (item.getIngredient().getId().equals(id)) {
+                    console.print("Сырьё «" + ingredient.getName() + "» входит в техкарту «"
+                            + card.getProduct().getName() + "»: сначала удалите техкарту");
+                    return;
+                }
+            }
+        }
+
+        ingredientRepository.deleteById(id);
+        console.print("Удалено: " + ingredient.getName());
+    }
+
+    private void deleteProduct() {
+        long id = console.askLong("Номер изделия: ");
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
+
+        // Техкарта изделия удаляется вместе с ним: в PostgreSQL это ON DELETE CASCADE,
+        // в памяти — явный шаг, иначе осталась бы карточка с несуществующим изделием.
+        techCardRepository.findByProductId(id)
+                .ifPresent(card -> techCardRepository.deleteById(card.getId()));
+
+        productRepository.deleteById(id);
+        console.print("Удалено: " + product.getName());
+    }
+
+    private void deleteTechCard() {
+        long id = console.askLong("Номер техкарты: ");
+        TechCard card = techCardRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Техкарта", id));
+
+        techCardRepository.deleteById(id);
+        console.print("Техкарта №" + id + " удалена (" + card.getProduct().getName() + ")");
     }
 
     private UnitType askUnitType() {
