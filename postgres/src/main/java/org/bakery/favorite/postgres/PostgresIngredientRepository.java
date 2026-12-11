@@ -1,0 +1,158 @@
+package org.bakery.favorite.postgres;
+
+import org.bakery.favorite.core.exception.DuplicateNameException;
+import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.model.Ingredient;
+import org.bakery.favorite.core.model.UnitType;
+import org.bakery.favorite.core.repository.IngredientRepository;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Справочник сырья в PostgreSQL.
+ *
+ * <p>Поведение совпадает с реализацией в памяти: поиск отдаёт новые объекты,
+ * собранные из строк таблицы, поэтому изменение найденного объекта не меняет
+ * базу, пока его не сохранили через {@link #save}.
+ */
+public final class PostgresIngredientRepository implements IngredientRepository {
+
+    private static final String COLUMNS = "id, name, unit_type, stock";
+
+    private final ConnectionFactory connectionFactory;
+
+    public PostgresIngredientRepository(ConnectionFactory connectionFactory) {
+        this.connectionFactory = connectionFactory;
+    }
+
+    @Override
+    public Ingredient save(Ingredient ingredient) {
+        if (ingredient == null) {
+            throw new IllegalArgumentException("Ингредиент не может быть пустым!");
+        }
+        try (Connection connection = connectionFactory.open()) {
+            long id = ingredient.getId() == null
+                    ? insert(connection, ingredient)
+                    : update(connection, ingredient);
+
+            return findById(connection, id).orElseThrow(() -> new DatabaseException(
+                    "Сырьё id=" + id + " исчезло сразу после сохранения", null));
+        } catch (SQLException e) {
+            throw translate(e, ingredient.getName());
+        }
+    }
+
+    @Override
+    public Optional<Ingredient> findById(long id) {
+        try (Connection connection = connectionFactory.open()) {
+            return findById(connection, id);
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось прочитать сырьё id=" + id, e);
+        }
+    }
+
+    @Override
+    public Optional<Ingredient> findByName(String name) {
+        String sql = "SELECT " + COLUMNS + " FROM ingredients WHERE name = ?";
+        try (Connection connection = connectionFactory.open();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, name);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(map(resultSet)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось найти сырьё «" + name + "»", e);
+        }
+    }
+
+    @Override
+    public List<Ingredient> findAll() {
+        String sql = "SELECT " + COLUMNS + " FROM ingredients";
+        try (Connection connection = connectionFactory.open();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            List<Ingredient> ingredients = new ArrayList<>();
+            while (resultSet.next()) {
+                ingredients.add(map(resultSet));
+            }
+            return ingredients;
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось прочитать справочник сырья", e);
+        }
+    }
+
+    @Override
+    public void deleteById(long id) {
+        try (Connection connection = connectionFactory.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "DELETE FROM ingredients WHERE id = ?")) {
+            statement.setLong(1, id);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            if (SqlErrors.isForeignKeyViolation(e)) {
+                throw new DatabaseException("Сырьё id=" + id
+                        + " входит в техкарту: сначала удалите техкарту", e);
+            }
+            throw new DatabaseException("Не удалось удалить сырьё id=" + id, e);
+        }
+    }
+
+    private static long insert(Connection connection, Ingredient ingredient) throws SQLException {
+        String sql = "INSERT INTO ingredients (name, unit_type, stock) VALUES (?, ?, ?) RETURNING id";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, ingredient.getName());
+            statement.setString(2, ingredient.getUnitType().name());
+            statement.setLong(3, ingredient.getStock());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getLong(1);
+            }
+        }
+    }
+
+    private static long update(Connection connection, Ingredient ingredient) throws SQLException {
+        String sql = "UPDATE ingredients SET name = ?, unit_type = ?, stock = ? WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, ingredient.getName());
+            statement.setString(2, ingredient.getUnitType().name());
+            statement.setLong(3, ingredient.getStock());
+            statement.setLong(4, ingredient.getId());
+            if (statement.executeUpdate() == 0) {
+                throw new EntityNotFoundException("Сырьё", ingredient.getId());
+            }
+            return ingredient.getId();
+        }
+    }
+
+    private static Optional<Ingredient> findById(Connection connection, long id) throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM ingredients WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(map(resultSet)) : Optional.empty();
+            }
+        }
+    }
+
+    private static Ingredient map(ResultSet resultSet) throws SQLException {
+        return new Ingredient(
+                resultSet.getLong("id"),
+                resultSet.getString("name"),
+                UnitType.valueOf(resultSet.getString("unit_type")),
+                resultSet.getLong("stock"));
+    }
+
+    private RuntimeException translate(SQLException e, String name) {
+        if (SqlErrors.isUniqueViolation(e)) {
+            return new DuplicateNameException("Сырьё", name);
+        }
+        return new DatabaseException("Не удалось сохранить сырьё «" + name + "»", e);
+    }
+}
