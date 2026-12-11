@@ -2,6 +2,7 @@ package org.bakery.favorite.postgres;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Ingredient;
 import org.bakery.favorite.core.model.UnitType;
 import org.junit.jupiter.api.BeforeEach;
@@ -139,5 +140,36 @@ class PostgresIngredientRepositoryTest {
         repository.deleteById(idOf(first));
 
         assertEquals(2, idOf(repository.save(ingredient("Сахар"))));
+    }
+
+    @Test
+    @DisplayName("приём и списание идут одной операцией UPDATE")
+    void stockChanges() {
+        Ingredient saved = repository.save(ingredient("Мука"));
+
+        assertEquals(1_000_000, repository.receive(idOf(saved), 1_000_000).getStock());
+        assertEquals(700_000, repository.writeOff(idOf(saved), 300_000).getStock());
+        assertEquals(700_000, repository.findById(idOf(saved)).orElseThrow().getStock());
+    }
+
+    @Test
+    @DisplayName("списание больше остатка: ошибка и остаток не меняется")
+    void writeOffTooMuchKeepsStock() {
+        Ingredient saved = repository.save(ingredient("Мука"));
+        repository.receive(idOf(saved), 100_000);
+
+        InsufficientStockException error = assertThrows(InsufficientStockException.class,
+                () -> repository.writeOff(idOf(saved), 200_000));
+
+        assertEquals("Мука", error.getIngredientName());
+        assertEquals(100_000, error.getAvailable());
+        assertEquals(100_000, repository.findById(idOf(saved)).orElseThrow().getStock());
+    }
+
+    @Test
+    @DisplayName("операции остатка по неизвестному id — ошибка")
+    void stockChangeUnknownIdRejected() {
+        assertThrows(EntityNotFoundException.class, () -> repository.receive(999, 1000));
+        assertThrows(EntityNotFoundException.class, () -> repository.writeOff(999, 1000));
     }
 }

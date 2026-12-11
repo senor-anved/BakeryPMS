@@ -2,6 +2,7 @@ package org.bakery.favorite.core.repository;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Ingredient;
 
 import java.util.List;
@@ -40,4 +41,27 @@ public interface IngredientRepository {
 
     /** Удалить ингредиент по id. Если записи нет, ничего не происходит. */
     void deleteById(long id);
+
+    /**
+     * Принять сырьё: остаток увеличивается одной операцией хранения.
+     *
+     * <p>Отдельный метод, а не «прочитать, изменить, сохранить»: при двух
+     * одновременных поступлениях второй {@code save} затер бы первое.
+     *
+     * @return снимок записи после изменения
+     * @throws EntityNotFoundException  если записи нет
+     * @throws IllegalArgumentException если количество не положительное
+     */
+    Ingredient receive(long id, long amount);
+
+    /**
+     * Списать сырьё: проверка остатка и уменьшение выполняются одной операцией
+     * хранения, поэтому два одновременных списания не уведут остаток в минус.
+     *
+     * @return снимок записи после изменения
+     * @throws EntityNotFoundException  если записи нет
+     * @throws IllegalArgumentException если количество не положительное
+     * @throws InsufficientStockException если остатка не хватает; остаток не меняется
+     */
+    Ingredient writeOff(long id, long amount);
 }

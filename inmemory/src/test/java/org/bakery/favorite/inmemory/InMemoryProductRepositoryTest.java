@@ -2,6 +2,7 @@ package org.bakery.favorite.inmemory;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Product;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -92,5 +93,16 @@ class InMemoryProductRepositoryTest {
 
         assertTrue(repository.findById(idOf(saved)).isEmpty());
         assertTrue(repository.findAll().isEmpty());
+    }
+
+    @Test
+    @DisplayName("приём и списание изделий")
+    void stockChanges() {
+        Product saved = repository.save(new Product("Багет"));
+
+        assertEquals(5, repository.receive(idOf(saved), 5).getStock());
+        assertEquals(3, repository.writeOff(idOf(saved), 2).getStock());
+        assertThrows(InsufficientStockException.class, () -> repository.writeOff(idOf(saved), 10));
+        assertEquals(3, repository.findById(idOf(saved)).orElseThrow().getStock());
     }
 }

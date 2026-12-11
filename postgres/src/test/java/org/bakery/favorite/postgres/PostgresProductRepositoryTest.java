@@ -2,6 +2,7 @@ package org.bakery.favorite.postgres;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Product;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -59,5 +60,17 @@ class PostgresProductRepositoryTest {
         List<String> names = repository.findAll().stream().map(Product::getName).toList();
         assertEquals(2, names.size());
         assertTrue(names.containsAll(List.of("Батон", "Хлеб")));
+    }
+
+    @Test
+    @DisplayName("приём и списание изделий, при нехватке остаток не меняется")
+    void stockChanges() {
+        Product saved = repository.save(new Product("Багет"));
+
+        assertEquals(5, repository.receive(saved.getId(), 5).getStock());
+        assertEquals(3, repository.writeOff(saved.getId(), 2).getStock());
+        assertThrows(InsufficientStockException.class,
+                () -> repository.writeOff(saved.getId(), 10));
+        assertEquals(3, repository.findById(saved.getId()).orElseThrow().getStock());
     }
 }
