@@ -1,0 +1,17 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':inmemory')
+}
+
+application {
+    mainClass = 'org.bakery.favorite.cli.Main'
+}
+
+// По умолчанию Gradle не подключает терминал к стандартному вводу задачи run,
+// и консольное меню получает пустой поток. Это возвращает ему обычный ввод.
+tasks.named('run') {
+    standardInput = System.in
+}

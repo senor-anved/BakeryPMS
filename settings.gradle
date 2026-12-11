@@ -1,0 +1,4 @@
+rootProject.name = 'BakeryPMS'
+
+// Этап 1: ядро, хранилище в памяти и консольный интерфейс — три отдельных модуля.
+include 'core', 'inmemory', 'cli'
