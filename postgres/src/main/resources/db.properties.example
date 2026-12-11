@@ -1,0 +1,10 @@
+# Параметры подключения к PostgreSQL.
+# Скопируйте этот файл в db.properties (рядом, в src/main/resources) и укажите свои значения.
+# db.properties в git не попадает: там настоящий пароль.
+
+# Рабочая база (CLI и приложение)
+jdbc.url=jdbc:postgresql://localhost:5433/bakery
+# База для тестов: отдельная, чтобы тесты не затирали рабочие данные
+jdbc.test.url=jdbc:postgresql://localhost:5433/bakery_test
+jdbc.user=bakery
+jdbc.password=bakery
