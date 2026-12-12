@@ -1,0 +1,24 @@
+package org.bakery.favorite.core.repository;
+
+import org.bakery.favorite.core.users.User;
+import org.bakery.favorite.core.users.Role;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Порт хранения пользователей.
+ *
+ * <p>Пароль передаётся уже хешем: открытый пароль через порт не ходит.
+ */
+public interface UserRepository {
+
+    /** Найти пользователя по логину (точное совпадение). */
+    Optional<User> findByUsername(String username);
+
+    /** Создать пользователя; id выдаёт хранилище. */
+    User create(String username, String passwordHash, Role role);
+
+    /** Все пользователи; порядок не гарантируется. */
+    List<User> findAll();
+}
