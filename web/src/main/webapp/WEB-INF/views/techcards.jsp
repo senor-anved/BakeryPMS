@@ -10,6 +10,10 @@
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
+
+<c:if test="${not empty error}">
+    <p class="error"><c:out value="${error}"/></p>
+</c:if>
 <h1>Техкарты</h1>
 
 <nav>

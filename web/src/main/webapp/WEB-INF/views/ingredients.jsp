@@ -11,6 +11,10 @@
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
+
+<c:if test="${not empty error}">
+    <p class="error"><c:out value="${error}"/></p>
+</c:if>
 <h1>Сырьё</h1>
 
 <nav>
@@ -27,6 +31,7 @@
         <th>ID</th>
         <th>Название</th>
         <th>Остаток</th>
+        <th></th>
     </tr>
     </thead>
     <tbody>
@@ -35,11 +40,18 @@
             <td class="num"><c:out value="${row.id}"/></td>
             <td><c:out value="${row.name}"/></td>
             <td class="num"><c:out value="${row.stockText}"/></td>
+            <td>
+                <form class="inline" method="post" action="${cp}/ingredients/delete"
+                      onsubmit="return confirm('Удалить сырьё из справочника?');">
+                    <input type="hidden" name="id" value="${row.id}">
+                    <button type="submit">Удалить</button>
+                </form>
+            </td>
         </tr>
     </c:forEach>
     <c:if test="${empty rows}">
         <tr>
-            <td colspan="3" class="empty">Склад пуст</td>
+            <td colspan="4" class="empty">Склад пуст</td>
         </tr>
     </c:if>
     </tbody>

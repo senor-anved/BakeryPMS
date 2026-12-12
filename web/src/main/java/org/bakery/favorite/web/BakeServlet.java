@@ -39,8 +39,8 @@ public class BakeServlet extends AppServlet {
         }
 
         try {
-            long productId = Long.parseLong(request.getParameter("productId"));
-            long count = parseCount(request.getParameter("count"));
+            long productId = FormValues.id(request.getParameter("productId"), "изделие");
+            long count = FormValues.positive(request.getParameter("count"), "Количество");
 
             BakeResult result = app.bakeService().bake(productId, count);
             request.getSession().setAttribute(RESULT_ATTRIBUTE, BakeView.from(result));
@@ -60,18 +60,5 @@ public class BakeServlet extends AppServlet {
                 .toList();
         request.setAttribute("products", products);
         request.getRequestDispatcher("/WEB-INF/views/bake.jsp").forward(request, response);
-    }
-
-    private static long parseCount(String raw) {
-        long count;
-        try {
-            count = Long.parseLong(raw == null ? "" : raw.strip());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Количество должно быть целым числом");
-        }
-        if (count <= 0) {
-            throw new IllegalArgumentException("Количество должно быть положительным: " + count);
-        }
-        return count;
     }
 }

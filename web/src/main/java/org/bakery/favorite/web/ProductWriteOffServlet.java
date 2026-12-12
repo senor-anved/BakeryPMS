@@ -35,11 +35,12 @@ public class ProductWriteOffServlet extends AppServlet {
         }
 
         try {
-            long id = parseId(request.getParameter("id"));
-            long count = parseCount(request.getParameter("count"));
+            long id = FormValues.id(request.getParameter("id"), "изделие");
+            long count = FormValues.positive(request.getParameter("count"), "Количество");
             app.productRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
-            app.inventoryService().writeOffProduct(id, count);
+            Product saved = app.inventoryService().writeOffProduct(id, count);
+            Flash.success(request, "Списано: " + saved.getName() + " — " + count + " шт");
             response.sendRedirect(request.getContextPath() + "/products");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());
@@ -54,26 +55,5 @@ public class ProductWriteOffServlet extends AppServlet {
         request.setAttribute("rows", ProductView.load(app.productRepository()));
         request.getRequestDispatcher("/WEB-INF/views/product-writeoff.jsp")
                 .forward(request, response);
-    }
-
-    private static long parseId(String raw) {
-        try {
-            return Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Выберите изделие из списка");
-        }
-    }
-
-    private static long parseCount(String raw) {
-        long count;
-        try {
-            count = Long.parseLong(raw == null ? "" : raw.strip());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Количество должно быть целым числом");
-        }
-        if (count <= 0) {
-            throw new IllegalArgumentException("Количество должно быть положительным: " + count);
-        }
-        return count;
     }
 }

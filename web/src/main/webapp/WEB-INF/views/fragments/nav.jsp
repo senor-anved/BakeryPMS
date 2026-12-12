@@ -8,3 +8,6 @@
     <a href="${cp}/techcards">Техкарты</a>
     <a href="${cp}/bake">Выпечка</a>
 </nav>
+<c:if test="${not empty flash}">
+    <p class="flash"><c:out value="${flash}"/></p>
+</c:if>

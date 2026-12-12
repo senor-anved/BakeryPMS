@@ -24,25 +24,18 @@ public class DeleteTechCardServlet extends AppServlet {
         }
 
         try {
-            long id = parseId(request.getParameter("id"));
+            long id = FormValues.id(request.getParameter("id"), "техкарта");
             TechCard card = app.techCardRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Техкарта", id));
 
             app.techCardRepository().deleteById(id);
+            Flash.success(request, "Техкарта удалена: " + card.getProduct().getName());
             response.sendRedirect(request.getContextPath() + "/techcards");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());
             request.setAttribute("cards", TechCardView.load(app.techCardRepository()));
             request.getRequestDispatcher("/WEB-INF/views/techcards.jsp")
                     .forward(request, response);
-        }
-    }
-
-    private static long parseId(String raw) {
-        try {
-            return Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Не указана техкарта");
         }
     }
 }

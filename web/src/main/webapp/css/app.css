@@ -80,3 +80,11 @@ form.inline {
     color: #777;
     font-style: italic;
 }
+
+.flash {
+    color: #1b5e20;
+    background: #e8f5e9;
+    padding: 0.5rem 0.8rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+}

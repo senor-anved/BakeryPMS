@@ -45,7 +45,7 @@ public class NewTechCardServlet extends AppServlet {
         }
 
         try {
-            long productId = Long.parseLong(request.getParameter("productId"));
+            long productId = FormValues.id(request.getParameter("productId"), "изделие");
             Product product = app.productRepository().findById(productId)
                     .orElseThrow(() -> new EntityNotFoundException("Изделие", productId));
 
@@ -57,6 +57,7 @@ public class NewTechCardServlet extends AppServlet {
             }
 
             app.techCardRepository().save(card);
+            Flash.success(request, "Техкарта сохранена: " + product.getName());
             response.sendRedirect(request.getContextPath() + "/techcards");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());

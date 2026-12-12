@@ -39,7 +39,8 @@ public class NewIngredientServlet extends AppServlet {
                 throw new IllegalArgumentException("Выберите вид величины");
             }
             UnitType unitType = UnitType.valueOf(unit);
-            app.ingredientRepository().save(new Ingredient(name, unitType));
+            Ingredient saved = app.ingredientRepository().save(new Ingredient(name, unitType));
+            Flash.success(request, "Добавлено: " + saved.getName());
             response.sendRedirect(request.getContextPath() + "/ingredients");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());

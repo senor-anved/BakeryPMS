@@ -21,6 +21,15 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <filter>
+        <filter-name>flash</filter-name>
+        <filter-class>org.bakery.favorite.web.FlashFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>flash</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
@@ -50,6 +59,15 @@
     <servlet-mapping>
         <servlet-name>newIngredient</servlet-name>
         <url-pattern>/ingredients/new</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>deleteIngredient</servlet-name>
+        <servlet-class>org.bakery.favorite.web.DeleteIngredientServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>deleteIngredient</servlet-name>
+        <url-pattern>/ingredients/delete</url-pattern>
     </servlet-mapping>
 
     <servlet>

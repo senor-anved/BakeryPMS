@@ -30,7 +30,7 @@ public class DeleteProductServlet extends AppServlet {
         }
 
         try {
-            long id = parseId(request.getParameter("id"));
+            long id = FormValues.id(request.getParameter("id"), "изделие");
             Product product = app.productRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
 
@@ -43,20 +43,13 @@ public class DeleteProductServlet extends AppServlet {
             card.ifPresent(techCard -> app.techCardRepository().deleteById(techCard.getId()));
 
             app.productRepository().deleteById(id);
+            Flash.success(request, "Удалено: " + product.getName());
             response.sendRedirect(request.getContextPath() + "/products");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());
             request.setAttribute("rows", ProductView.load(app.productRepository()));
             request.getRequestDispatcher("/WEB-INF/views/products.jsp")
                     .forward(request, response);
-        }
-    }
-
-    private static long parseId(String raw) {
-        try {
-            return Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Не указано изделие");
         }
     }
 }

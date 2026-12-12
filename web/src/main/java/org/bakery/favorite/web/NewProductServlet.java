@@ -27,7 +27,8 @@ public class NewProductServlet extends AppServlet {
 
         String name = request.getParameter("name");
         try {
-            app.productRepository().save(new Product(name));
+            Product saved = app.productRepository().save(new Product(name));
+            Flash.success(request, "Добавлено: " + saved.getName());
             response.sendRedirect(request.getContextPath() + "/products");
         } catch (RuntimeException e) {
             request.setAttribute("error", e.getMessage());

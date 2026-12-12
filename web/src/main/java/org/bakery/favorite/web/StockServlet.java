@@ -41,15 +41,19 @@ public class StockServlet extends AppServlet {
         }
 
         try {
-            long id = parseId(request.getParameter("id"));
+            long id = FormValues.id(request.getParameter("id"), "сырьё");
             Ingredient ingredient = app.ingredientRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Сырьё", id));
             long amount = Quantity.parse(ingredient.getUnitType(), request.getParameter("amount"));
 
             if (isReceive(request)) {
-                app.inventoryService().receiveIngredient(id, amount);
+                Ingredient saved = app.inventoryService().receiveIngredient(id, amount);
+                Flash.success(request, "Принято: " + saved.getName() + " — "
+                        + Quantity.format(saved.getUnitType(), saved.getStock()));
             } else {
-                app.inventoryService().writeOffIngredient(id, amount);
+                Ingredient saved = app.inventoryService().writeOffIngredient(id, amount);
+                Flash.success(request, "Списано: " + saved.getName() + " — "
+                        + Quantity.format(saved.getUnitType(), amount));
             }
             response.sendRedirect(request.getContextPath() + "/ingredients");
         } catch (RuntimeException e) {
@@ -79,13 +83,5 @@ public class StockServlet extends AppServlet {
 
     private boolean isReceive(HttpServletRequest request) {
         return RECEIVE_PATH.equals(request.getServletPath());
-    }
-
-    private static long parseId(String raw) {
-        try {
-            return Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Выберите сырьё из списка");
-        }
     }
 }
