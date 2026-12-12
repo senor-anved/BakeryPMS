@@ -87,7 +87,8 @@ cp postgres/src/main/resources/db.properties.example \
 
 Страницы: `/` — главная; `/ingredients`, `/ingredients/new`, `/ingredients/receive`,
 `/ingredients/writeoff` — склад сырья; `/products`, `/products/new`,
-`/products/writeoff`, `/products/delete` — изделия.
+`/products/writeoff`, `/products/delete` — изделия; `/password` — смена своего
+пароля; `/users` — пользователи и сброс пароля (только ADMIN).
 
 
 ## Вход и роли
@@ -106,6 +107,9 @@ cp postgres/src/main/resources/db.properties.example \
 Пароли хранятся как PBKDF2-хеш с индивидуальной солью (`SecretKeyFactory` из JDK),
 открытый пароль не сохраняется и не пишется в журнал. Все страницы, кроме
 `/login` и статики, закрыты фильтром: не вошедший пользователь попадает на форму входа.
+
+Свой пароль меняется на странице «Пароль» — текущий спрашивается обязательно.
+Администратор может сбросить пароль любому пользователю на странице «Пользователи».
 
 ## Тесты
 

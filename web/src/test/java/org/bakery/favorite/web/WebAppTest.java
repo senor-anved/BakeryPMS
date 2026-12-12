@@ -109,6 +109,8 @@ class WebAppTest {
     @BeforeEach
     void cleanDatabase() throws Exception {
         truncate();
+        // пароль администратора может быть изменён предыдущим тестом — возвращаем известный
+        createUser("admin", "admin", "ADMIN");
         loginAsAdmin();
     }
 
@@ -256,6 +258,66 @@ class WebAppTest {
         assertTrue(response.body().contains("Недостаточно прав"), response.body());
     }
 
+    @Test
+    @DisplayName("смена своего пароля: текущий спрашивается, старый перестаёт работать")
+    void changeOwnPassword() throws Exception {
+        HttpResponse<String> wrong = postForm("/password", Map.of(
+                "current", "wrong", "newPassword", "new-pass-1", "confirm", "new-pass-1"));
+        assertEquals(200, wrong.statusCode());
+        assertTrue(wrong.body().contains("Текущий пароль неверен"), wrong.body());
+
+        HttpResponse<String> mismatch = postForm("/password", Map.of(
+                "current", "admin", "newPassword", "new-pass-1", "confirm", "new-pass-2"));
+        assertEquals(200, mismatch.statusCode());
+        assertTrue(mismatch.body().contains("не совпадают"), mismatch.body());
+
+        HttpResponse<String> changed = postForm("/password", Map.of(
+                "current", "admin", "newPassword", "new-pass-1", "confirm", "new-pass-1"));
+        assertEquals(302, changed.statusCode());
+
+        HttpClient fresh = newClient();
+        assertEquals(302, postForm(fresh, "/login",
+                Map.of("username", "admin", "password", "new-pass-1")).statusCode());
+
+        HttpResponse<String> oldPassword = postForm(newClient(), "/login",
+                Map.of("username", "admin", "password", "admin"));
+        assertEquals(200, oldPassword.statusCode());
+        assertTrue(oldPassword.body().contains("Неверный логин или пароль"));
+    }
+
+    @Test
+    @DisplayName("администратор сбрасывает пароль другому пользователю")
+    void adminResetsPassword() throws Exception {
+        createUser("baker2", "baker-pass", "BAKER");
+        long id = userId("baker2");
+
+        HttpResponse<String> reset = postForm("/users/reset",
+                Map.of("id", String.valueOf(id), "newPassword", "reset-pass-1"));
+        assertEquals(302, reset.statusCode());
+
+        HttpClient baker = newClient();
+        assertEquals(302, postForm(baker, "/login",
+                Map.of("username", "baker2", "password", "reset-pass-1")).statusCode());
+
+        HttpResponse<String> oldPassword = postForm(newClient(), "/login",
+                Map.of("username", "baker2", "password", "baker-pass"));
+        assertEquals(200, oldPassword.statusCode());
+    }
+
+    @Test
+    @DisplayName("пекарь не попадает на страницу управления пользователями")
+    void usersPageForbiddenForBaker() throws Exception {
+        createUser("baker3", "baker-pass", "BAKER");
+        HttpClient baker = newClient();
+        assertEquals(302, postForm(baker, "/login",
+                Map.of("username", "baker3", "password", "baker-pass")).statusCode());
+
+        HttpResponse<String> response = get(baker, "/users");
+
+        assertEquals(403, response.statusCode());
+        assertTrue(response.body().contains("Доступ запрещён"), response.body());
+    }
+
     // --- вспомогательное ---
 
     private static HttpClient newClient() {
@@ -338,6 +400,18 @@ class WebAppTest {
 
     private static String locationPath(HttpResponse<String> response) {
         return URI.create(response.headers().firstValue("Location").orElseThrow()).getPath();
+    }
+
+    private static long userId(String username) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT id FROM users WHERE username = ?")) {
+            statement.setString(1, username);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next(), "нет пользователя " + username);
+                return resultSet.getLong(1);
+            }
+        }
     }
 
     private static long idOf(String table, String name) throws SQLException {

@@ -53,6 +53,28 @@
     </servlet-mapping>
 
     <servlet>
+        <servlet-name>password</servlet-name>
+        <servlet-class>org.bakery.favorite.web.PasswordServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>password</servlet-name>
+        <url-pattern>/password</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>users</servlet-name>
+        <servlet-class>org.bakery.favorite.web.UsersServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>users</servlet-name>
+        <url-pattern>/users</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>users</servlet-name>
+        <url-pattern>/users/reset</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
         <servlet-name>logout</servlet-name>
         <servlet-class>org.bakery.favorite.web.LogoutServlet</servlet-class>
     </servlet>
