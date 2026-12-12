@@ -87,7 +87,7 @@ cp postgres/src/main/resources/db.properties.example \
 
 Страницы: `/` — главная; `/ingredients`, `/ingredients/new`, `/ingredients/receive`,
 `/ingredients/writeoff` — склад сырья; `/products`, `/products/new`,
-`/products/writeoff`, `/products/delete` — изделия; `/hello` — проверка сервлета.
+`/products/writeoff`, `/products/delete` — изделия.
 
 
 ## Вход и роли
