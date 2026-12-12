@@ -76,13 +76,13 @@ public class ConsoleMenu {
                     case "4" -> writeOffIngredient();
                     case "5" -> showProducts();
                     case "6" -> addProduct();
-                    case "7" -> showTechCards();
-                    case "8" -> createTechCard();
-                    case "9" -> bake();
-                    case "10" -> deleteIngredient();
-                    case "11" -> deleteProduct();
-                    case "12" -> deleteTechCard();
-                    case "13" -> writeOffProduct();
+                    case "7" -> writeOffProduct();
+                    case "8" -> showTechCards();
+                    case "9" -> createTechCard();
+                    case "10" -> bake();
+                    case "11" -> deleteIngredient();
+                    case "12" -> deleteProduct();
+                    case "13" -> deleteTechCard();
                     default -> console.print("Нет такой команды");
                 }
             } catch (RuntimeException e) {
@@ -100,13 +100,13 @@ public class ConsoleMenu {
         console.print("4. Списать сырьё");
         console.print("5. Список изделий");
         console.print("6. Добавить изделие");
-        console.print("7. Список техкарт");
-        console.print("8. Создать техкарту");
-        console.print("9. Испечь партию");
-        console.print("10. Удалить сырьё");
-        console.print("11. Удалить изделие");
-        console.print("12. Удалить техкарту");
-        console.print("13. Списать изделие (брак)");
+        console.print("7. Списать изделие (брак)");
+        console.print("8. Список техкарт");
+        console.print("9. Создать техкарту");
+        console.print("10. Испечь партию");
+        console.print("11. Удалить сырьё");
+        console.print("12. Удалить изделие");
+        console.print("13. Удалить техкарту");
         console.print("0. Выход");
     }
 
@@ -285,7 +285,7 @@ public class ConsoleMenu {
         // сначала нужно списать брак или распродать остаток.
         if (product.getStock() > 0) {
             console.print("На складе " + product.getStock() + " шт «" + product.getName()
-                    + "». Сначала спишите остаток (команда 13), если это брак");
+                    + "». Сначала спишите остаток (команда 7), если это брак");
             return;
         }
 
