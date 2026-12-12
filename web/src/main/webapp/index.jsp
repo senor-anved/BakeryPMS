@@ -12,6 +12,5 @@
 <jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>BakeryPMS</h1>
 <p>Учёт производства в пекарне: склад сырья, изделия, техкарты и выпечка.</p>
-<p>Учёт производства в пекарне.</p>
 </body>
 </html>
