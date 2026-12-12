@@ -29,6 +29,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class ConnectionPool implements ConnectionProvider, AutoCloseable {
 
+    static {
+        try {
+            // В веб-приложении DriverManager игнорирует драйверы, зарегистрированные
+            // другим загрузчиком классов: Tomcat грузит драйвер из WEB-INF/lib своим
+            // загрузчиком, а автопоиск идёт в системном. Явная загрузка регистрирует
+            // драйвер в том загрузчике, откуда пришёл вызов.
+            Class.forName("org.postgresql.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Нет драйвера PostgreSQL в classpath", e);
+        }
+    }
+
     private static final long VALIDATION_TIMEOUT_SECONDS = 1;
 
     private final String url;
