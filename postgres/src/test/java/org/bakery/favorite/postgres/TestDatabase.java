@@ -15,7 +15,7 @@ import java.sql.Statement;
 final class TestDatabase {
 
     private static final String TRUNCATE = "TRUNCATE tech_card_items, tech_cards, "
-            + "ingredients, products RESTART IDENTITY CASCADE";
+            + "ingredients, products, users RESTART IDENTITY CASCADE";
 
     private TestDatabase() {
     }
