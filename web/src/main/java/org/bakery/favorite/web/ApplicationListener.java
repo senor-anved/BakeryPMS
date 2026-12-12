@@ -24,4 +24,12 @@ public class ApplicationListener implements ServletContextListener {
             context.log("BakeryPMS: не удалось открыть базу", e);
         }
     }
+
+    @Override
+    public void contextDestroyed(ServletContextEvent event) {
+        Object app = event.getServletContext().getAttribute(Application.ATTRIBUTE);
+        if (app instanceof Application application) {
+            application.close();
+        }
+    }
 }

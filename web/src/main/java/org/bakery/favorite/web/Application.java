@@ -5,7 +5,7 @@ import org.bakery.favorite.core.repository.ProductRepository;
 import org.bakery.favorite.core.repository.TechCardRepository;
 import org.bakery.favorite.core.service.BakeService;
 import org.bakery.favorite.core.service.InventoryService;
-import org.bakery.favorite.postgres.ConnectionFactory;
+import org.bakery.favorite.postgres.ConnectionPool;
 import org.bakery.favorite.postgres.DatabaseConfig;
 import org.bakery.favorite.postgres.MigrationRunner;
 import org.bakery.favorite.postgres.PostgresIngredientRepository;
@@ -28,17 +28,23 @@ public final class Application {
     /** Ключ с текстом ошибки, если базу открыть не удалось. */
     public static final String STARTUP_ERROR = "startupError";
 
+    private static final int POOL_SIZE = 10;
+    private static final long BORROW_TIMEOUT_MILLIS = 5_000;
+
+    private final ConnectionPool pool;
     private final IngredientRepository ingredientRepository;
     private final ProductRepository productRepository;
     private final TechCardRepository techCardRepository;
     private final InventoryService inventoryService;
     private final BakeService bakeService;
 
-    private Application(IngredientRepository ingredientRepository,
+    private Application(ConnectionPool pool,
+                        IngredientRepository ingredientRepository,
                         ProductRepository productRepository,
                         TechCardRepository techCardRepository,
                         InventoryService inventoryService,
                         BakeService bakeService) {
+        this.pool = pool;
         this.ingredientRepository = ingredientRepository;
         this.productRepository = productRepository;
         this.techCardRepository = techCardRepository;
@@ -48,16 +54,21 @@ public final class Application {
 
     public static Application create() {
         DatabaseConfig config = DatabaseConfig.load();
-        ConnectionFactory connectionFactory = ConnectionFactory.forApp(config);
-        new MigrationRunner(connectionFactory).migrate();
+        ConnectionPool pool = new ConnectionPool(config, POOL_SIZE, BORROW_TIMEOUT_MILLIS);
+        new MigrationRunner(pool).migrate();
 
-        IngredientRepository ingredients = new PostgresIngredientRepository(connectionFactory);
-        ProductRepository products = new PostgresProductRepository(connectionFactory);
-        TechCardRepository techCards = new PostgresTechCardRepository(connectionFactory);
+        IngredientRepository ingredients = new PostgresIngredientRepository(pool);
+        ProductRepository products = new PostgresProductRepository(pool);
+        TechCardRepository techCards = new PostgresTechCardRepository(pool);
 
-        return new Application(ingredients, products, techCards,
+        return new Application(pool, ingredients, products, techCards,
                 new InventoryService(ingredients, products),
                 new BakeService(ingredients, products, techCards));
+    }
+
+    /** Закрывает пул при остановке контекста. */
+    public void close() {
+        pool.close();
     }
 
     public IngredientRepository ingredientRepository() {
