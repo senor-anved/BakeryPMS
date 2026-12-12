@@ -2,4 +2,5 @@ rootProject.name = 'BakeryPMS'
 
 // Этап 1: ядро, хранилище в памяти и консольный интерфейс — три отдельных модуля.
 // Этап 2: postgres — реализация тех же портов на PostgreSQL.
-include 'core', 'inmemory', 'cli', 'postgres'
+// Этап 3: web — сервлеты и JSP (jakarta.servlet).
+include 'core', 'inmemory', 'cli', 'postgres', 'web'

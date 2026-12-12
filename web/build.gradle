@@ -1,0 +1,32 @@
+plugins {
+    id 'war'
+}
+
+def tomcatVersion = '11.0.30'
+
+configurations {
+    // Tomcat нужен только для локального запуска: в WAR он не попадает,
+    // потому что в боевом контейнере Tomcat уже есть.
+    tomcat
+}
+
+dependencies {
+    implementation project(':core')
+    implementation project(':postgres')
+
+    // API сервлетов предоставляет контейнер, поэтому в WAR его не кладём.
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.1.0'
+    compileOnly "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+
+    tomcat "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+    tomcat "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatVersion}"
+    tomcat 'org.eclipse.jdt:ecj:3.47.0'
+}
+
+tasks.register('run', JavaExec) {
+    group = 'application'
+    description = 'Запускает встроенный Tomcat 11 на http://localhost:8080'
+    mainClass = 'org.bakery.favorite.web.WebServer'
+    classpath = sourceSets.main.runtimeClasspath + configurations.tomcat
+    standardInput = System.in
+}

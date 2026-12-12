@@ -74,6 +74,17 @@ cp postgres/src/main/resources/db.properties.example \
 командой 7, если это брак. Удаление изделия означает «снято с производства»
 и уносит его техкарту.
 
+## Веб-интерфейс (этап 3)
+
+```bash
+./gradlew :web:run      # встроенный Tomcat 11, http://localhost:8080
+./gradlew :web:war      # web/build/libs/web-1.0-SNAPSHOT.war — для Tomcat 11
+```
+
+Стек: `jakarta.servlet` 6.1, JSP, Tomcat 11. Встроенный Tomcat используется
+только для запуска при разработке — в WAR он не попадает, в боевом контейнере
+он уже есть. Для развёртывания WAR кладётся в `webapps` установленного Tomcat 11.
+
 ## Тесты
 
 ```bash
