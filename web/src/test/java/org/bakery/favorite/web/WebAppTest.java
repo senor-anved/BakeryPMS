@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.net.CookieManager;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -27,8 +28,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,6 +96,7 @@ class WebAppTest {
         baseUrl = "http://localhost:" + port;
         http = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NEVER)
+                .cookieHandler(new CookieManager())
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
     }
@@ -179,6 +181,46 @@ class WebAppTest {
         assertTrue(response.body().contains("сначала спишите остаток"), response.body());
     }
 
+    @Test
+    @DisplayName("техкарта и выпечка: состав, списание и результат в сессии")
+    void bakeFlow() throws Exception {
+        postForm("/ingredients/new", Map.of("name", "Мука", "unit", "MASS"));
+        postForm("/ingredients/new", Map.of("name", "Вода", "unit", "VOLUME"));
+        postForm("/products/new", Map.of("name", "Лепёшка"));
+
+        long flour = idOf("ingredients", "Мука");
+        long water = idOf("ingredients", "Вода");
+        long product = idOf("products", "Лепёшка");
+
+        HttpResponse<String> card = postFields("/techcards/new", List.of(
+                new String[]{"productId", String.valueOf(product)},
+                new String[]{"ingredient", String.valueOf(flour)},
+                new String[]{"quantity", "200 г"},
+                new String[]{"ingredient", String.valueOf(water)},
+                new String[]{"quantity", "150 мл"}));
+        assertEquals(302, card.statusCode());
+
+        postForm("/ingredients/receive",
+                Map.of("id", String.valueOf(flour), "amount", "1 кг"));
+        postForm("/ingredients/receive",
+                Map.of("id", String.valueOf(water), "amount", "1 л"));
+
+        HttpResponse<String> bake = postForm("/bake",
+                Map.of("productId", String.valueOf(product), "count", "2"));
+        assertEquals(302, bake.statusCode());
+        assertEquals("/bake/result", locationPath(bake));
+
+        String result = get("/bake/result").body();
+        assertTrue(result.contains("Испечено"), result);
+        assertTrue(result.contains("400 г"), result);
+        assertTrue(result.contains("300 мл"), result);
+
+        // сессия: повторное открытие не показывает старую партию
+        assertTrue(get("/bake/result").body().contains("Данных о последней партии нет"));
+
+        assertTrue(get("/techcards").body().contains("Лепёшка"));
+    }
+
     // --- вспомогательное ---
 
     private static HttpResponse<String> get(String path) throws IOException, InterruptedException {
@@ -193,6 +235,20 @@ class WebAppTest {
             throws IOException, InterruptedException {
         String body = fields.entrySet().stream()
                 .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
+                .collect(Collectors.joining("&"));
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static HttpResponse<String> postFields(String path, List<String[]> fields)
+            throws IOException, InterruptedException {
+        String body = fields.stream()
+                .map(field -> encode(field[0]) + "=" + encode(field[1]))
                 .collect(Collectors.joining("&"));
 
         HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
