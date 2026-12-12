@@ -333,6 +333,99 @@ class WebAppTest {
         assertTrue(get("/ingredients").body().contains("Склад пуст"));
     }
 
+    @Test
+    @DisplayName("техкарта показывает состав с количествами")
+    void techCardShowsComposition() throws Exception {
+        long flour = createIngredient("Мука", "MASS");
+        long bread = createProduct("Хлеб");
+
+        assertEquals(302, createTechCard(bread, flour, "700 г").statusCode());
+
+        String page = get("/techcards").body();
+        assertTrue(page.contains("Хлеб"), page);
+        assertTrue(page.contains("Мука"), page);
+        assertTrue(page.contains("700 г"), page);
+    }
+
+    @Test
+    @DisplayName("пустая техкарта не сохраняется")
+    void emptyTechCardRejected() throws Exception {
+        createIngredient("Мука", "MASS");
+        long bread = createProduct("Хлеб");
+
+        HttpResponse<String> response = postForm("/techcards/new",
+                Map.of("productId", String.valueOf(bread)));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("хотя бы одну строку состава"), response.body());
+        assertTrue(get("/techcards").body().contains("Техкарт пока нет"));
+    }
+
+    @Test
+    @DisplayName("выпечка без запаса показывает ошибку, а не 500")
+    void bakeWithoutStockShowsError() throws Exception {
+        long flour = createIngredient("Мука", "MASS");
+        long bread = createProduct("Хлеб");
+        createTechCard(bread, flour, "500 г");
+
+        HttpResponse<String> response = postForm("/bake",
+                Map.of("productId", String.valueOf(bread), "count", "1"));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Не хватает"), response.body());
+    }
+
+    @Test
+    @DisplayName("сырьё, входящее в техкарту, удалить нельзя")
+    void ingredientUsedInTechCardCannotBeDeleted() throws Exception {
+        long flour = createIngredient("Мука", "MASS");
+        long bread = createProduct("Хлеб");
+        createTechCard(bread, flour, "500 г");
+
+        HttpResponse<String> response = postForm("/ingredients/delete",
+                Map.of("id", String.valueOf(flour)));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("входит в техкарту"), response.body());
+        assertTrue(get("/ingredients").body().contains("Мука"));
+    }
+
+    @Test
+    @DisplayName("свободное сырьё удаляется")
+    void unusedIngredientIsDeleted() throws Exception {
+        long salt = createIngredient("Соль", "MASS");
+
+        assertEquals(302, postForm("/ingredients/delete",
+                Map.of("id", String.valueOf(salt))).statusCode());
+
+        assertTrue(get("/ingredients").body().contains("Склад пуст"));
+    }
+
+    @Test
+    @DisplayName("техкарта удаляется и уносит состав")
+    void techCardIsDeleted() throws Exception {
+        long flour = createIngredient("Мука", "MASS");
+        long bread = createProduct("Хлеб");
+        createTechCard(bread, flour, "500 г");
+
+        assertEquals(302, postForm("/techcards/delete",
+                Map.of("id", String.valueOf(techCardId(bread)))).statusCode());
+
+        assertTrue(get("/techcards").body().contains("Техкарт пока нет"));
+        assertEquals(0, count("tech_card_items"));
+    }
+
+    @Test
+    @DisplayName("изделие без остатка удаляется")
+    void productWithoutStockIsDeleted() throws Exception {
+        long bread = createProduct("Хлеб");
+
+        assertEquals(302, postForm("/products/delete",
+                Map.of("id", String.valueOf(bread))).statusCode());
+
+        assertTrue(get("/products").body().contains("Изделий пока нет"));
+    }
+
     // --- вспомогательное ---
 
     private static HttpClient newClient() {
@@ -451,6 +544,46 @@ class WebAppTest {
 
     private static String locationPath(HttpResponse<String> response) {
         return URI.create(response.headers().firstValue("Location").orElseThrow()).getPath();
+    }
+
+    private static long count(String table) throws SQLException {
+        try (Connection connection = database.open();
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery("SELECT count(*) FROM " + table)) {
+            resultSet.next();
+            return resultSet.getLong(1);
+        }
+    }
+
+    private static long createIngredient(String name, String unit) throws Exception {
+        assertEquals(302, postForm("/ingredients/new",
+                Map.of("name", name, "unit", unit)).statusCode());
+        return idOf("ingredients", name);
+    }
+
+    private static long createProduct(String name) throws Exception {
+        assertEquals(302, postForm("/products/new", Map.of("name", name)).statusCode());
+        return idOf("products", name);
+    }
+
+    private static HttpResponse<String> createTechCard(long productId, long ingredientId,
+                                                       String quantity) throws Exception {
+        return postFields("/techcards/new", List.of(
+                new String[]{"productId", String.valueOf(productId)},
+                new String[]{"ingredient", String.valueOf(ingredientId)},
+                new String[]{"quantity", quantity}));
+    }
+
+    private static long techCardId(long productId) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT id FROM tech_cards WHERE product_id = ?")) {
+            statement.setLong(1, productId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next(), "нет техкарты у изделия " + productId);
+                return resultSet.getLong(1);
+            }
+        }
     }
 
     private static long userId(String username) throws SQLException {
