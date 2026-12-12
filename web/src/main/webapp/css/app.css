@@ -88,3 +88,13 @@ form.inline {
     border-radius: 4px;
     margin-bottom: 1rem;
 }
+
+nav .user {
+    float: right;
+    color: #555;
+}
+
+nav .user button {
+    margin-left: 0.5rem;
+    padding: 0.15rem 0.6rem;
+}

@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.model.Ingredient;
 import org.bakery.favorite.core.model.UnitType;
 
@@ -35,6 +36,7 @@ public class NewIngredientServlet extends AppServlet {
         String unit = request.getParameter("unit");
 
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.MANAGER);
             if (unit == null || unit.isBlank()) {
                 throw new IllegalArgumentException("Выберите вид величины");
             }

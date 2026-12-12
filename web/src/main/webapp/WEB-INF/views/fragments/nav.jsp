@@ -7,6 +7,15 @@
     <a href="${cp}/products">Изделия</a>
     <a href="${cp}/techcards">Техкарты</a>
     <a href="${cp}/bake">Выпечка</a>
+    <c:if test="${not empty sessionScope.currentUser}">
+        <span class="user">
+            <c:out value="${sessionScope.currentUser.username}"/>
+            · <c:out value="${sessionScope.currentUser.role}"/>
+            <form class="inline" method="post" action="${cp}/logout">
+                <button type="submit">Выйти</button>
+            </form>
+        </span>
+    </c:if>
 </nav>
 <c:if test="${not empty flash}">
     <p class="flash"><c:out value="${flash}"/></p>

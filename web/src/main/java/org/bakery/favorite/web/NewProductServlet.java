@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.model.Product;
 
 import java.io.IOException;
@@ -27,6 +28,7 @@ public class NewProductServlet extends AppServlet {
 
         String name = request.getParameter("name");
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.MANAGER);
             Product saved = app.productRepository().save(new Product(name));
             Flash.success(request, "Добавлено: " + saved.getName());
             response.sendRedirect(request.getContextPath() + "/products");

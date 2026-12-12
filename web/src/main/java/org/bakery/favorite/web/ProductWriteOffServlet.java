@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.model.Product;
 
@@ -35,6 +36,7 @@ public class ProductWriteOffServlet extends AppServlet {
         }
 
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.STOREKEEPER);
             long id = FormValues.id(request.getParameter("id"), "изделие");
             long count = FormValues.positive(request.getParameter("count"), "Количество");
             app.productRepository().findById(id)

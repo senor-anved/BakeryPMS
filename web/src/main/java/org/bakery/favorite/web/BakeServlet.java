@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.model.Product;
 import org.bakery.favorite.core.service.BakeResult;
 
@@ -39,6 +40,7 @@ public class BakeServlet extends AppServlet {
         }
 
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.BAKER);
             long productId = FormValues.id(request.getParameter("productId"), "изделие");
             long count = FormValues.positive(request.getParameter("count"), "Количество");
 

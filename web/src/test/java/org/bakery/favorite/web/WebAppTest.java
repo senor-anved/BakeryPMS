@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import org.apache.catalina.startup.Tomcat;
 import org.bakery.favorite.postgres.ConnectionFactory;
 import org.bakery.favorite.postgres.DatabaseConfig;
+import org.bakery.favorite.core.security.PasswordHasher;
 import org.bakery.favorite.postgres.MigrationRunner;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
@@ -94,11 +95,7 @@ class WebAppTest {
         tomcat.start();
 
         baseUrl = "http://localhost:" + port;
-        http = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .cookieHandler(new CookieManager())
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
+        http = newClient();
     }
 
     @AfterAll
@@ -110,8 +107,9 @@ class WebAppTest {
     }
 
     @BeforeEach
-    void cleanDatabase() {
+    void cleanDatabase() throws Exception {
         truncate();
+        loginAsAdmin();
     }
 
     @Test
@@ -221,17 +219,92 @@ class WebAppTest {
         assertTrue(get("/techcards").body().contains("Лепёшка"));
     }
 
+    @Test
+    @DisplayName("без входа страница отправляет на форму входа")
+    void protectedPageRedirectsToLogin() throws Exception {
+        HttpResponse<String> response = get(newClient(), "/ingredients");
+
+        assertEquals(302, response.statusCode());
+        assertEquals("/login", locationPath(response));
+    }
+
+    @Test
+    @DisplayName("неверный пароль не пускает")
+    void wrongPasswordRejected() throws Exception {
+        HttpResponse<String> response = postForm(newClient(), "/login",
+                Map.of("username", "admin", "password", "wrong"));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Неверный логин или пароль"), response.body());
+    }
+
+    @Test
+    @DisplayName("пекарь не может удалять изделия")
+    void bakerCannotDeleteProduct() throws Exception {
+        postForm("/products/new", Map.of("name", "Багет"));
+        long id = idOf("products", "Багет");
+
+        createUser("baker", "baker-pass", "BAKER");
+        HttpClient baker = newClient();
+        assertEquals(302, postForm(baker, "/login",
+                Map.of("username", "baker", "password", "baker-pass")).statusCode());
+
+        HttpResponse<String> response = postForm(baker, "/products/delete",
+                Map.of("id", String.valueOf(id)));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Недостаточно прав"), response.body());
+    }
+
     // --- вспомогательное ---
 
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .cookieHandler(new CookieManager())
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+    }
+
+    private static void loginAsAdmin() throws Exception {
+        HttpResponse<String> response = postForm("/login",
+                Map.of("username", "admin", "password", "admin"));
+        assertEquals(302, response.statusCode(), response.body());
+    }
+
+    private static void createUser(String username, String password, String role) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?) "
+                             + "ON CONFLICT (username) DO UPDATE "
+                             + "SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role")) {
+            statement.setString(1, username);
+            statement.setString(2, PasswordHasher.hash(password));
+            statement.setString(3, role);
+            statement.executeUpdate();
+        }
+    }
+
     private static HttpResponse<String> get(String path) throws IOException, InterruptedException {
+        return get(http, path);
+    }
+
+    private static HttpResponse<String> get(HttpClient client, String path)
+            throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private static HttpResponse<String> postForm(String path, Map<String, String> fields)
+            throws IOException, InterruptedException {
+        return postForm(http, path, fields);
+    }
+
+    private static HttpResponse<String> postForm(HttpClient client, String path,
+                                                 Map<String, String> fields)
             throws IOException, InterruptedException {
         String body = fields.entrySet().stream()
                 .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
@@ -242,7 +315,7 @@ class WebAppTest {
                 .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private static HttpResponse<String> postFields(String path, List<String[]> fields)

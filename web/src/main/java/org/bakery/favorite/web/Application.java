@@ -11,6 +11,10 @@ import org.bakery.favorite.postgres.MigrationRunner;
 import org.bakery.favorite.postgres.PostgresIngredientRepository;
 import org.bakery.favorite.postgres.PostgresProductRepository;
 import org.bakery.favorite.postgres.PostgresTechCardRepository;
+import org.bakery.favorite.postgres.PostgresUserRepository;
+import org.bakery.favorite.core.repository.UserRepository;
+import org.bakery.favorite.core.security.PasswordHasher;
+import org.bakery.favorite.core.users.Role;
 
 /**
  * Собранное приложение: репозитории и сервисы, созданные один раз на всё
@@ -35,6 +39,7 @@ public final class Application {
     private final IngredientRepository ingredientRepository;
     private final ProductRepository productRepository;
     private final TechCardRepository techCardRepository;
+    private final UserRepository userRepository;
     private final InventoryService inventoryService;
     private final BakeService bakeService;
 
@@ -42,12 +47,14 @@ public final class Application {
                         IngredientRepository ingredientRepository,
                         ProductRepository productRepository,
                         TechCardRepository techCardRepository,
+                        UserRepository userRepository,
                         InventoryService inventoryService,
                         BakeService bakeService) {
         this.pool = pool;
         this.ingredientRepository = ingredientRepository;
         this.productRepository = productRepository;
         this.techCardRepository = techCardRepository;
+        this.userRepository = userRepository;
         this.inventoryService = inventoryService;
         this.bakeService = bakeService;
     }
@@ -60,10 +67,26 @@ public final class Application {
         IngredientRepository ingredients = new PostgresIngredientRepository(pool);
         ProductRepository products = new PostgresProductRepository(pool);
         TechCardRepository techCards = new PostgresTechCardRepository(pool);
+        UserRepository users = new PostgresUserRepository(pool);
+        ensureAdmin(users);
 
-        return new Application(pool, ingredients, products, techCards,
+        return new Application(pool, ingredients, products, techCards, users,
                 new InventoryService(ingredients, products),
                 new BakeService(ingredients, products, techCards));
+    }
+
+    /**
+     * Первый запуск: создаём администратора, иначе войти будет некому.
+     * Пароль можно задать переменной окружения BAKERY_ADMIN_PASSWORD.
+     */
+    private static void ensureAdmin(UserRepository users) {
+        if (users.findByUsername("admin").isPresent()) {
+            return;
+        }
+        String password = System.getenv().getOrDefault("BAKERY_ADMIN_PASSWORD", "admin");
+        users.create("admin", PasswordHasher.hash(password), Role.ADMIN);
+        System.out.println("BakeryPMS: создан администратор admin"
+                + (("admin".equals(password)) ? " с паролем admin — смените его" : ""));
     }
 
     /** Закрывает пул при остановке контекста. */
@@ -77,6 +100,10 @@ public final class Application {
 
     public ProductRepository productRepository() {
         return productRepository;
+    }
+
+    public UserRepository userRepository() {
+        return userRepository;
     }
 
     public TechCardRepository techCardRepository() {

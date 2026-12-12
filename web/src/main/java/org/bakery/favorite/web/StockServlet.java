@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.Quantity;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.model.Ingredient;
@@ -41,6 +42,7 @@ public class StockServlet extends AppServlet {
         }
 
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.STOREKEEPER);
             long id = FormValues.id(request.getParameter("id"), "сырьё");
             Ingredient ingredient = app.ingredientRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Сырьё", id));

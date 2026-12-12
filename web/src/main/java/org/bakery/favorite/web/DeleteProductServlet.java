@@ -3,6 +3,7 @@ package org.bakery.favorite.web;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.users.Role;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.model.Product;
 import org.bakery.favorite.core.model.TechCard;
@@ -30,6 +31,7 @@ public class DeleteProductServlet extends AppServlet {
         }
 
         try {
+            Auth.requireAny(request, Role.ADMIN, Role.MANAGER);
             long id = FormValues.id(request.getParameter("id"), "изделие");
             Product product = app.productRepository().findById(id)
                     .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
