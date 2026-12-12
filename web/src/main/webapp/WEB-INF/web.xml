@@ -7,6 +7,10 @@
 
     <display-name>BakeryPMS</display-name>
 
+    <listener>
+        <listener-class>org.bakery.favorite.web.ApplicationListener</listener-class>
+    </listener>
+
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
@@ -18,5 +22,14 @@
     <servlet-mapping>
         <servlet-name>hello</servlet-name>
         <url-pattern>/hello</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>ingredients</servlet-name>
+        <servlet-class>org.bakery.favorite.web.IngredientsServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>ingredients</servlet-name>
+        <url-pattern>/ingredients</url-pattern>
     </servlet-mapping>
 </web-app>

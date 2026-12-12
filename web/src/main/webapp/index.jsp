@@ -7,7 +7,10 @@
 </head>
 <body>
 <h1>BakeryPMS</h1>
-<p>Веб-интерфейс этапа 3. Проверка работы сервлета и JSP:
-    <a href="hello">/hello</a></p>
+<p>Учёт производства в пекарне.</p>
+<ul>
+    <li><a href="ingredients">Сырьё на складе</a></li>
+    <li><a href="hello">Проверка сервлета и JSP</a></li>
+</ul>
 </body>
 </html>
