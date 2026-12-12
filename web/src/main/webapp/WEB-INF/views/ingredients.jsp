@@ -12,10 +12,17 @@
         th { background: #f5f5f5; }
         td.num { text-align: right; font-variant-numeric: tabular-nums; }
         .empty { color: #777; font-style: italic; }
+        nav a { margin-right: 1rem; }
     </style>
 </head>
 <body>
 <h1>Сырьё</h1>
+
+<nav>
+    <a href="${pageContext.request.contextPath}/ingredients/new">Добавить сырьё</a>
+    <a href="${pageContext.request.contextPath}/ingredients/receive">Принять</a>
+    <a href="${pageContext.request.contextPath}/ingredients/writeoff">Списать</a>
+</nav>
 
 <table>
     <thead>
@@ -41,6 +48,6 @@
     </tbody>
 </table>
 
-<p><a href="index.jsp">На главную</a></p>
+<p><a href="${pageContext.request.contextPath}/">На главную</a></p>
 </body>
 </html>

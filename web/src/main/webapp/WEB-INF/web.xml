@@ -11,6 +11,16 @@
         <listener-class>org.bakery.favorite.web.ApplicationListener</listener-class>
     </listener>
 
+    <!-- Кодировка должна выставляться до чтения параметров, поэтому фильтр на всё. -->
+    <filter>
+        <filter-name>encoding</filter-name>
+        <filter-class>org.bakery.favorite.web.EncodingFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>encoding</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
@@ -31,5 +41,27 @@
     <servlet-mapping>
         <servlet-name>ingredients</servlet-name>
         <url-pattern>/ingredients</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>newIngredient</servlet-name>
+        <servlet-class>org.bakery.favorite.web.NewIngredientServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>newIngredient</servlet-name>
+        <url-pattern>/ingredients/new</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>stock</servlet-name>
+        <servlet-class>org.bakery.favorite.web.StockServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>stock</servlet-name>
+        <url-pattern>/ingredients/receive</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>stock</servlet-name>
+        <url-pattern>/ingredients/writeoff</url-pattern>
     </servlet-mapping>
 </web-app>
