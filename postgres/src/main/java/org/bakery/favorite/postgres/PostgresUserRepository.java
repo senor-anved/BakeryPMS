@@ -1,6 +1,7 @@
 package org.bakery.favorite.postgres;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
+import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.users.User;
 import org.bakery.favorite.core.repository.UserRepository;
 import org.bakery.favorite.core.users.Role;
@@ -35,6 +36,35 @@ public final class PostgresUserRepository implements UserRepository {
             }
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось найти пользователя «" + username + "»", e);
+        }
+    }
+
+    @Override
+    public Optional<User> findById(long id) {
+        try (Connection connection = connectionProvider.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT " + COLUMNS + " FROM users WHERE id = ?")) {
+            statement.setLong(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(map(resultSet)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось найти пользователя id=" + id, e);
+        }
+    }
+
+    @Override
+    public void updatePassword(long id, String passwordHash) {
+        try (Connection connection = connectionProvider.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE users SET password_hash = ? WHERE id = ?")) {
+            statement.setString(1, passwordHash);
+            statement.setLong(2, id);
+            if (statement.executeUpdate() == 0) {
+                throw new EntityNotFoundException("Пользователь", id);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Не удалось сменить пароль пользователя id=" + id, e);
         }
     }
 

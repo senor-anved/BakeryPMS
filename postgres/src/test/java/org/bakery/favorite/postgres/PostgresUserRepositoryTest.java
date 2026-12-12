@@ -1,6 +1,7 @@
 package org.bakery.favorite.postgres;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
+import org.bakery.favorite.core.exception.EntityNotFoundException;
 import org.bakery.favorite.core.users.User;
 import org.bakery.favorite.core.security.PasswordHasher;
 import org.bakery.favorite.core.users.Role;
@@ -57,6 +58,34 @@ class PostgresUserRepositoryTest {
         DuplicateNameException error = assertThrows(DuplicateNameException.class,
                 () -> repository.create("ivan", PasswordHasher.hash("other"), Role.ADMIN));
         assertEquals("Пользователь", error.getEntityType());
+    }
+
+    @Test
+    @DisplayName("findById находит пользователя и пуст для неизвестного")
+    void findById() {
+        User created = repository.create("ivan", PasswordHasher.hash("p"), Role.MANAGER);
+
+        assertEquals("ivan", repository.findById(created.getId()).orElseThrow().getUsername());
+        assertFalse(repository.findById(999).isPresent());
+    }
+
+    @Test
+    @DisplayName("смена пароля: новый хеш работает, старый больше нет")
+    void updatePassword() {
+        User user = repository.create("ivan", PasswordHasher.hash("old-pass"), Role.BAKER);
+
+        repository.updatePassword(user.getId(), PasswordHasher.hash("new-pass"));
+
+        User found = repository.findById(user.getId()).orElseThrow();
+        assertTrue(PasswordHasher.matches("new-pass", found.getPasswordHash()));
+        assertFalse(PasswordHasher.matches("old-pass", found.getPasswordHash()));
+    }
+
+    @Test
+    @DisplayName("смена пароля неизвестному пользователю — ошибка")
+    void updatePasswordUnknownId() {
+        assertThrows(EntityNotFoundException.class,
+                () -> repository.updatePassword(999, PasswordHasher.hash("x")));
     }
 
     @Test
