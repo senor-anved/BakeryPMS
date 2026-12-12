@@ -1,0 +1,252 @@
+package org.bakery.favorite.web;
+
+import org.apache.catalina.startup.Tomcat;
+import org.bakery.favorite.postgres.ConnectionFactory;
+import org.bakery.favorite.postgres.DatabaseConfig;
+import org.bakery.favorite.postgres.MigrationRunner;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Интеграционные тесты веба: встроенный Tomcat на свободном порту,
+ * запросы через {@link HttpClient} из JDK.
+ *
+ * <p>БД — отдельная {@code bakery_test}: приложение переключается на неё
+ * системным свойством {@code bakery.jdbc.url}, поэтому рабочие данные
+ * не затрагиваются. Если базы нет, тесты пропускаются.
+ */
+class WebAppTest {
+
+    private static final String TRUNCATE = "TRUNCATE tech_card_items, tech_cards, "
+            + "ingredients, products RESTART IDENTITY CASCADE";
+
+    private static Tomcat tomcat;
+    private static String baseUrl;
+    private static ConnectionFactory database;
+    private static HttpClient http;
+
+    @BeforeAll
+    static void startServer() throws Exception {
+        DatabaseConfig config;
+        try {
+            config = DatabaseConfig.load();
+        } catch (IllegalStateException e) {
+            Assumptions.abort("Тесты веба пропущены: " + e.getMessage());
+            return;
+        }
+
+        database = ConnectionFactory.forTests(config);
+        try (Connection connection = database.open()) {
+            if (!connection.isValid(2)) {
+                Assumptions.abort("Тесты веба пропущены: соединение с тестовой базой не работает");
+            }
+        } catch (SQLException e) {
+            Assumptions.abort("Тесты веба пропущены: " + e.getMessage());
+            return;
+        }
+
+        new MigrationRunner(database).migrate();
+        truncate();
+
+        // Приложение читает это свойство при старте контекста.
+        System.setProperty("bakery.jdbc.url", config.testUrl());
+
+        String docBase = System.getProperty("webapp.dir");
+        assertNotNull(docBase, "webapp.dir задаётся задачей test в web/build.gradle");
+
+        Path baseDir = Files.createTempDirectory("bakery-web-test");
+        int port = freePort();
+
+        tomcat = new Tomcat();
+        tomcat.setBaseDir(baseDir.toString());
+        tomcat.setPort(port);
+        tomcat.getConnector();
+        tomcat.addWebapp("", Path.of(docBase).toAbsolutePath().toString());
+        tomcat.start();
+
+        baseUrl = "http://localhost:" + port;
+        http = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+    }
+
+    @AfterAll
+    static void stopServer() throws Exception {
+        if (tomcat != null) {
+            tomcat.stop();
+            tomcat.destroy();
+        }
+    }
+
+    @BeforeEach
+    void cleanDatabase() {
+        truncate();
+    }
+
+    @Test
+    @DisplayName("пустой склад показывает подсказку")
+    void emptyWarehouse() throws Exception {
+        HttpResponse<String> response = get("/ingredients");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Склад пуст"), response.body());
+    }
+
+    @Test
+    @DisplayName("форма добавления создаёт сырьё и редиректит на список")
+    void createIngredient() throws Exception {
+        HttpResponse<String> created = postForm("/ingredients/new",
+                Map.of("name", "Мука", "unit", "MASS"));
+
+        assertEquals(302, created.statusCode());
+        assertEquals("/ingredients", locationPath(created));
+
+        String page = get("/ingredients").body();
+        assertTrue(page.contains("Мука"), page);
+        assertTrue(page.contains("0 мг"), page);
+    }
+
+    @Test
+    @DisplayName("приём и списание меняют остаток, нехватка возвращает форму с ошибкой")
+    void receiveAndWriteOff() throws Exception {
+        postForm("/ingredients/new", Map.of("name", "Мука", "unit", "MASS"));
+        long id = idOf("ingredients", "Мука");
+
+        assertEquals(302, postForm("/ingredients/receive",
+                Map.of("id", String.valueOf(id), "amount", "2 кг")).statusCode());
+        assertTrue(get("/ingredients").body().contains("2 кг"));
+
+        HttpResponse<String> tooMuch = postForm("/ingredients/writeoff",
+                Map.of("id", String.valueOf(id), "amount", "5 кг"));
+        assertEquals(200, tooMuch.statusCode());
+        assertTrue(tooMuch.body().contains("Не хватает"), tooMuch.body());
+
+        assertEquals(302, postForm("/ingredients/writeoff",
+                Map.of("id", String.valueOf(id), "amount", "1 кг")).statusCode());
+        assertTrue(get("/ingredients").body().contains("1 кг"));
+    }
+
+    @Test
+    @DisplayName("страница изделий показывает добавленное изделие")
+    void productsPage() throws Exception {
+        assertEquals(302, postForm("/products/new", Map.of("name", "Багет")).statusCode());
+
+        String page = get("/products").body();
+        assertTrue(page.contains("Багет"), page);
+        assertTrue(page.contains("0 шт"), page);
+    }
+
+    @Test
+    @DisplayName("изделие с остатком удалить нельзя")
+    void deleteWithStockIsRefused() throws Exception {
+        postForm("/products/new", Map.of("name", "Багет"));
+        long id = idOf("products", "Багет");
+        setStock("products", id, 2);
+
+        HttpResponse<String> response = postForm("/products/delete",
+                Map.of("id", String.valueOf(id)));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("сначала спишите остаток"), response.body());
+    }
+
+    // --- вспомогательное ---
+
+    private static HttpResponse<String> get(String path) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static HttpResponse<String> postForm(String path, Map<String, String> fields)
+            throws IOException, InterruptedException {
+        String body = fields.entrySet().stream()
+                .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
+                .collect(Collectors.joining("&"));
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private static String locationPath(HttpResponse<String> response) {
+        return URI.create(response.headers().firstValue("Location").orElseThrow()).getPath();
+    }
+
+    private static long idOf(String table, String name) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT id FROM " + table + " WHERE name = ?")) {
+            statement.setString(1, name);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next(), "нет строки " + name + " в " + table);
+                return resultSet.getLong(1);
+            }
+        }
+    }
+
+    private static void setStock(String table, long id, long stock) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE " + table + " SET stock = ? WHERE id = ?")) {
+            statement.setLong(1, stock);
+            statement.setLong(2, id);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void truncate() {
+        try (Connection connection = database.open();
+             Statement statement = connection.createStatement()) {
+            statement.execute(TRUNCATE);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Не удалось очистить тестовую базу", e);
+        }
+    }
+
+    private static int freePort() {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new IllegalStateException("Нет свободного порта для теста", e);
+        }
+    }
+}

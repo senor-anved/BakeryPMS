@@ -35,6 +35,20 @@ dependencies {
     tomcat "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
     tomcat "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatVersion}"
     tomcat 'org.eclipse.jdt:ecj:3.47.0'
+
+    // Тесты поднимают встроенный Tomcat и проверяют страницы по HTTP.
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatVersion}"
+    testRuntimeOnly 'org.eclipse.jdt:ecj:3.47.0'
+}
+
+tasks.named('test') {
+    dependsOn 'explodedWar'
+    systemProperty 'webapp.dir', layout.buildDirectory.dir('exploded').get().asFile.absolutePath
+    testLogging {
+        events 'failed'
+        exceptionFormat 'short'
+    }
 }
 
 // Распакованный WAR: встроенный Tomcat поднимает его как обычное веб-приложение.

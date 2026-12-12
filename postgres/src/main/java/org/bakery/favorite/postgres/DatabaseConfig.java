@@ -37,8 +37,12 @@ public record DatabaseConfig(String url, String testUrl, String user, String pas
             throw new IllegalStateException("Не удалось прочитать db.properties", e);
         }
 
+        // Системное свойство позволяет тестам веба направить приложение
+        // на тестовую базу, не трогая рабочие данные.
+        String url = System.getProperty("bakery.jdbc.url", required(properties, "jdbc.url"));
+
         return new DatabaseConfig(
-                required(properties, "jdbc.url"),
+                url,
                 required(properties, "jdbc.test.url"),
                 required(properties, "jdbc.user"),
                 // пароль может быть пустым: некоторые локальные установки пускают без него
