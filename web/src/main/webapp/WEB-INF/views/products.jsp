@@ -25,6 +25,8 @@
     <a href="${cp}/products/new">Добавить изделие</a>
     <a href="${cp}/products/writeoff">Списать брак</a>
     <a href="${cp}/ingredients">Сырьё</a>
+    <a href="${cp}/techcards">Техкарты</a>
+    <a href="${cp}/bake">Выпечка</a>
 </nav>
 
 <c:if test="${not empty error}">

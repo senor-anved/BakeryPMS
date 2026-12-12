@@ -100,4 +100,40 @@
         <servlet-name>deleteProduct</servlet-name>
         <url-pattern>/products/delete</url-pattern>
     </servlet-mapping>
+
+    <servlet>
+        <servlet-name>techcards</servlet-name>
+        <servlet-class>org.bakery.favorite.web.TechCardsServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>techcards</servlet-name>
+        <url-pattern>/techcards</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>newTechCard</servlet-name>
+        <servlet-class>org.bakery.favorite.web.NewTechCardServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>newTechCard</servlet-name>
+        <url-pattern>/techcards/new</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>bake</servlet-name>
+        <servlet-class>org.bakery.favorite.web.BakeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>bake</servlet-name>
+        <url-pattern>/bake</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>bakeResult</servlet-name>
+        <servlet-class>org.bakery.favorite.web.BakeResultServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>bakeResult</servlet-name>
+        <url-pattern>/bake/result</url-pattern>
+    </servlet-mapping>
 </web-app>

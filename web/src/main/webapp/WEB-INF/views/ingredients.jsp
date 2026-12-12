@@ -23,6 +23,7 @@
     <a href="${pageContext.request.contextPath}/ingredients/receive">Принять</a>
     <a href="${pageContext.request.contextPath}/ingredients/writeoff">Списать</a>
     <a href="${pageContext.request.contextPath}/products">Изделия</a>
+    <a href="${pageContext.request.contextPath}/techcards">Техкарты</a>
 </nav>
 
 <table>
