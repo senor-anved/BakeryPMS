@@ -20,7 +20,8 @@ final class TestDatabase {
     private TestDatabase() {
     }
 
-    static ConnectionFactory factoryOrSkip() {
+    /** Конфигурация тестовой базы; тест пропускается, если базы нет. */
+    static DatabaseConfig configOrSkip() {
         DatabaseConfig config;
         try {
             config = DatabaseConfig.load();
@@ -37,7 +38,11 @@ final class TestDatabase {
         } catch (SQLException e) {
             Assumptions.abort("Тесты с базой пропущены: " + e.getMessage());
         }
-        return factory;
+        return config;
+    }
+
+    static ConnectionFactory factoryOrSkip() {
+        return ConnectionFactory.forTests(configOrSkip());
     }
 
     /** Применить миграции и очистить таблицы, вернув счётчики id к единице. */

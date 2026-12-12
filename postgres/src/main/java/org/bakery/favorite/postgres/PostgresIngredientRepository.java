@@ -26,10 +26,10 @@ public final class PostgresIngredientRepository implements IngredientRepository 
 
     private static final String COLUMNS = "id, name, unit_type, stock";
 
-    private final ConnectionFactory connectionFactory;
+    private final ConnectionProvider connectionProvider;
 
-    public PostgresIngredientRepository(ConnectionFactory connectionFactory) {
-        this.connectionFactory = connectionFactory;
+    public PostgresIngredientRepository(ConnectionProvider connectionProvider) {
+        this.connectionProvider = connectionProvider;
     }
 
     @Override
@@ -37,7 +37,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
         if (ingredient == null) {
             throw new IllegalArgumentException("Ингредиент не может быть пустым!");
         }
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             long id = ingredient.getId() == null
                     ? insert(connection, ingredient)
                     : update(connection, ingredient);
@@ -51,7 +51,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
 
     @Override
     public Optional<Ingredient> findById(long id) {
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             return findById(connection, id);
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось прочитать сырьё id=" + id, e);
@@ -61,7 +61,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
     @Override
     public Optional<Ingredient> findByName(String name) {
         String sql = "SELECT " + COLUMNS + " FROM ingredients WHERE name = ?";
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, name);
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -75,7 +75,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
     @Override
     public List<Ingredient> findAll() {
         String sql = "SELECT " + COLUMNS + " FROM ingredients";
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet resultSet = statement.executeQuery()) {
 
@@ -91,7 +91,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
 
     @Override
     public void deleteById(long id) {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "DELETE FROM ingredients WHERE id = ?")) {
             statement.setLong(1, id);
@@ -153,7 +153,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
     @Override
     public Ingredient receive(long id, long amount) {
         requirePositive(amount);
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "UPDATE ingredients SET stock = stock + ? WHERE id = ?")) {
             statement.setLong(1, amount);
@@ -171,7 +171,7 @@ public final class PostgresIngredientRepository implements IngredientRepository 
     @Override
     public Ingredient writeOff(long id, long amount) {
         requirePositive(amount);
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "UPDATE ingredients SET stock = stock - ? WHERE id = ? AND stock >= ?")) {
             statement.setLong(1, amount);

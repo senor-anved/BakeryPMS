@@ -20,10 +20,10 @@ public final class PostgresProductRepository implements ProductRepository {
 
     private static final String COLUMNS = "id, name, stock";
 
-    private final ConnectionFactory connectionFactory;
+    private final ConnectionProvider connectionProvider;
 
-    public PostgresProductRepository(ConnectionFactory connectionFactory) {
-        this.connectionFactory = connectionFactory;
+    public PostgresProductRepository(ConnectionProvider connectionProvider) {
+        this.connectionProvider = connectionProvider;
     }
 
     @Override
@@ -31,7 +31,7 @@ public final class PostgresProductRepository implements ProductRepository {
         if (product == null) {
             throw new IllegalArgumentException("Изделие не может быть пустым!");
         }
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             long id = product.getId() == null
                     ? insert(connection, product)
                     : update(connection, product);
@@ -48,7 +48,7 @@ public final class PostgresProductRepository implements ProductRepository {
 
     @Override
     public Optional<Product> findById(long id) {
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             return findById(connection, id);
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось прочитать изделие id=" + id, e);
@@ -67,7 +67,7 @@ public final class PostgresProductRepository implements ProductRepository {
 
     @Override
     public Optional<Product> findByName(String name) {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "SELECT " + COLUMNS + " FROM products WHERE name = ?")) {
             statement.setString(1, name);
@@ -81,7 +81,7 @@ public final class PostgresProductRepository implements ProductRepository {
 
     @Override
     public List<Product> findAll() {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "SELECT " + COLUMNS + " FROM products");
              ResultSet resultSet = statement.executeQuery()) {
@@ -98,7 +98,7 @@ public final class PostgresProductRepository implements ProductRepository {
 
     @Override
     public void deleteById(long id) {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "DELETE FROM products WHERE id = ?")) {
             statement.setLong(1, id);
@@ -111,7 +111,7 @@ public final class PostgresProductRepository implements ProductRepository {
     @Override
     public Product receive(long id, long count) {
         requirePositive(count);
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "UPDATE products SET stock = stock + ? WHERE id = ?")) {
             statement.setLong(1, count);
@@ -129,7 +129,7 @@ public final class PostgresProductRepository implements ProductRepository {
     @Override
     public Product writeOff(long id, long count) {
         requirePositive(count);
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?")) {
             statement.setLong(1, count);

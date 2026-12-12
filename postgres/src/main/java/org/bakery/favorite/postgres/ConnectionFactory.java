@@ -12,7 +12,7 @@ import java.util.Objects;
  * отдельная библиотека и отдельный набор проблем. Каждая операция репозитория
  * открывает соединение и закрывает его в try-with-resources.
  */
-public final class ConnectionFactory {
+public final class ConnectionFactory implements ConnectionProvider {
 
     private final String url;
     private final String user;
@@ -34,6 +34,7 @@ public final class ConnectionFactory {
         return new ConnectionFactory(config.testUrl(), config.user(), config.password());
     }
 
+    @Override
     public Connection open() throws SQLException {
         return DriverManager.getConnection(url, user, password);
     }

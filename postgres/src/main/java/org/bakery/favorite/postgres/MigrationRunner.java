@@ -42,10 +42,10 @@ public final class MigrationRunner {
             )
             """;
 
-    private final ConnectionFactory connectionFactory;
+    private final ConnectionProvider connectionProvider;
 
-    public MigrationRunner(ConnectionFactory connectionFactory) {
-        this.connectionFactory = Objects.requireNonNull(connectionFactory, "connectionFactory");
+    public MigrationRunner(ConnectionProvider connectionProvider) {
+        this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
     }
 
     /**
@@ -55,7 +55,7 @@ public final class MigrationRunner {
      */
     public List<String> migrate() {
         List<String> applied = new ArrayList<>();
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             ensureMigrationsTable(connection);
             Set<String> done = appliedVersions(connection);
             for (String file : migrationFiles()) {

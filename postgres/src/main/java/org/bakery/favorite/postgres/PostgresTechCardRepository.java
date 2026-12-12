@@ -48,10 +48,10 @@ public final class PostgresTechCardRepository implements TechCardRepository {
             ORDER BY tci.id
             """;
 
-    private final ConnectionFactory connectionFactory;
+    private final ConnectionProvider connectionProvider;
 
-    public PostgresTechCardRepository(ConnectionFactory connectionFactory) {
-        this.connectionFactory = connectionFactory;
+    public PostgresTechCardRepository(ConnectionProvider connectionProvider) {
+        this.connectionProvider = connectionProvider;
     }
 
     @Override
@@ -64,7 +64,7 @@ public final class PostgresTechCardRepository implements TechCardRepository {
             throw new IllegalArgumentException("Изделие техкарты ещё не сохранено");
         }
 
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             boolean autoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
 
@@ -95,7 +95,7 @@ public final class PostgresTechCardRepository implements TechCardRepository {
 
     @Override
     public Optional<TechCard> findById(long id) {
-        try (Connection connection = connectionFactory.open()) {
+        try (Connection connection = connectionProvider.open()) {
             return findById(connection, id);
         } catch (SQLException e) {
             throw new DatabaseException("Не удалось прочитать техкарту id=" + id, e);
@@ -110,7 +110,7 @@ public final class PostgresTechCardRepository implements TechCardRepository {
 
     @Override
     public List<TechCard> findAll() {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(CARD_QUERY);
              ResultSet resultSet = statement.executeQuery()) {
 
@@ -126,7 +126,7 @@ public final class PostgresTechCardRepository implements TechCardRepository {
 
     @Override
     public void deleteById(long id) {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(
                      "DELETE FROM tech_cards WHERE id = ?")) {
             statement.setLong(1, id);
@@ -137,7 +137,7 @@ public final class PostgresTechCardRepository implements TechCardRepository {
     }
 
     private Optional<TechCard> findOne(String sql, long parameter, String message) {
-        try (Connection connection = connectionFactory.open();
+        try (Connection connection = connectionProvider.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, parameter);
             try (ResultSet resultSet = statement.executeQuery()) {
