@@ -16,6 +16,7 @@
             <c:out value="${sessionScope.currentUser.username}"/>
             · <c:out value="${sessionScope.currentUser.role}"/>
             <form class="inline" method="post" action="${cp}/logout">
+            <input type="hidden" name="csrf" value="${csrf}"/>
                 <button type="submit">Выйти</button>
             </form>
         </span>

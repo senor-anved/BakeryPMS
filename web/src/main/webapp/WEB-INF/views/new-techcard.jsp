@@ -27,6 +27,7 @@
     </c:when>
     <c:otherwise>
         <form method="post" action="${cp}/techcards/new">
+            <input type="hidden" name="csrf" value="${csrf}"/>
             <label>
                 Изделие
                 <br>

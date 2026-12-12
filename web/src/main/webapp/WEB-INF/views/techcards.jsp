@@ -43,6 +43,7 @@
     </table>
     <form class="inline" method="post" action="${cp}/techcards/delete"
           onsubmit="return confirm('Удалить техкарту?');">
+            <input type="hidden" name="csrf" value="${csrf}"/>
         <input type="hidden" name="id" value="${card.id}">
         <button type="submit">Удалить техкарту</button>
     </form>

@@ -18,6 +18,7 @@
 </c:if>
 
 <form method="post" action="${pageContext.request.contextPath}/ingredients/new">
+            <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Название
         <br>

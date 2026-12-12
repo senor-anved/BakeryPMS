@@ -18,6 +18,7 @@
 </c:if>
 
 <form method="post" action="${cp}/password">
+            <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Текущий пароль
         <br>

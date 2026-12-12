@@ -16,6 +16,7 @@
 </c:if>
 
 <form method="post" action="${cp}/login">
+            <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Логин
         <br>

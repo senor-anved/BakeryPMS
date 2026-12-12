@@ -25,6 +25,7 @@
     <c:otherwise>
         <form method="post"
               action="${pageContext.request.contextPath}/ingredients/${op}">
+            <input type="hidden" name="csrf" value="${csrf}"/>
             <label>
                 Сырьё
                 <br>

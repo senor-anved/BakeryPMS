@@ -34,6 +34,7 @@
             <td><c:out value="${row.role}"/></td>
             <td>
                 <form class="inline" method="post" action="${cp}/users/reset">
+            <input type="hidden" name="csrf" value="${csrf}"/>
                     <input type="hidden" name="id" value="${row.id}">
                     <input name="newPassword" type="password" minlength="8"
                            placeholder="новый пароль" required>

@@ -31,6 +31,15 @@
     </filter-mapping>
 
     <filter>
+        <filter-name>csrf</filter-name>
+        <filter-class>org.bakery.favorite.web.CsrfFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>csrf</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
         <filter-name>auth</filter-name>
         <filter-class>org.bakery.favorite.web.AuthFilter</filter-class>
     </filter>

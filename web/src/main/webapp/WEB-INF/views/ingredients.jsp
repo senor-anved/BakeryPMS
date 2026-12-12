@@ -43,6 +43,7 @@
             <td>
                 <form class="inline" method="post" action="${cp}/ingredients/delete"
                       onsubmit="return confirm('Удалить сырьё из справочника?');">
+            <input type="hidden" name="csrf" value="${csrf}"/>
                     <input type="hidden" name="id" value="${row.id}">
                     <button type="submit">Удалить</button>
                 </form>

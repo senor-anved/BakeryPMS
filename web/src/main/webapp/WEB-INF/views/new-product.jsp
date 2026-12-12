@@ -17,6 +17,7 @@
 </c:if>
 
 <form method="post" action="${cp}/products/new">
+            <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Название
         <br>

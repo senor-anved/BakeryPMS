@@ -29,8 +29,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,6 +57,7 @@ class WebAppTest {
     private static String baseUrl;
     private static ConnectionFactory database;
     private static HttpClient http;
+    private static final Map<HttpClient, String> CSRF_TOKENS = new HashMap<>();
 
     @BeforeAll
     static void startServer() throws Exception {
@@ -318,6 +322,17 @@ class WebAppTest {
         assertTrue(response.body().contains("Доступ запрещён"), response.body());
     }
 
+    @Test
+    @DisplayName("POST без CSRF-токена отвергается и ничего не меняет")
+    void postWithoutCsrfRejected() throws Exception {
+        HttpResponse<String> response = postFormWithoutToken(http, "/ingredients/new",
+                Map.of("name", "Без токена", "unit", "MASS"));
+
+        assertEquals(403, response.statusCode());
+        assertTrue(response.body().contains("Форма устарела"), response.body());
+        assertTrue(get("/ingredients").body().contains("Склад пуст"));
+    }
+
     // --- вспомогательное ---
 
     private static HttpClient newClient() {
@@ -368,6 +383,25 @@ class WebAppTest {
     private static HttpResponse<String> postForm(HttpClient client, String path,
                                                  Map<String, String> fields)
             throws IOException, InterruptedException {
+        Map<String, String> withToken = new HashMap<>(fields);
+        withToken.put("csrf", tokenFor(client));
+
+        String body = withToken.entrySet().stream()
+                .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
+                .collect(Collectors.joining("&"));
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    /** POST без CSRF-токена — для проверки, что защита работает. */
+    private static HttpResponse<String> postFormWithoutToken(HttpClient client, String path,
+                                                             Map<String, String> fields)
+            throws IOException, InterruptedException {
         String body = fields.entrySet().stream()
                 .map(entry -> encode(entry.getKey()) + "=" + encode(entry.getValue()))
                 .collect(Collectors.joining("&"));
@@ -380,9 +414,26 @@ class WebAppTest {
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
+    /** Токен из формы входа; кешируется на клиента, потому что сессия одна. */
+    private static String tokenFor(HttpClient client) throws IOException, InterruptedException {
+        String cached = CSRF_TOKENS.get(client);
+        if (cached != null) {
+            return cached;
+        }
+        String page = get(client, "/login").body();
+        Matcher matcher = Pattern.compile("name=\"csrf\" value=\"([^\"]+)\"").matcher(page);
+        assertTrue(matcher.find(), "на форме входа нет CSRF-токена");
+        String token = matcher.group(1);
+        CSRF_TOKENS.put(client, token);
+        return token;
+    }
+
     private static HttpResponse<String> postFields(String path, List<String[]> fields)
             throws IOException, InterruptedException {
-        String body = fields.stream()
+        List<String[]> withToken = new java.util.ArrayList<>(fields);
+        withToken.add(new String[]{"csrf", tokenFor(http)});
+
+        String body = withToken.stream()
                 .map(field -> encode(field[0]) + "=" + encode(field[1]))
                 .collect(Collectors.joining("&"));
 

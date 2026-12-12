@@ -42,6 +42,7 @@
             <td>
                 <form class="inline" method="post" action="${cp}/products/delete"
                       onsubmit="return confirm('Удалить изделие и его техкарту?');">
+            <input type="hidden" name="csrf" value="${csrf}"/>
                     <input type="hidden" name="id" value="${row.id}">
                     <button type="submit">Удалить</button>
                 </form>
