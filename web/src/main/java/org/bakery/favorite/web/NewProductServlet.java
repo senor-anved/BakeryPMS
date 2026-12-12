@@ -1,0 +1,39 @@
+package org.bakery.favorite.web;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.bakery.favorite.core.model.Product;
+
+import java.io.IOException;
+
+/** Добавление изделия в справочник. */
+public class NewProductServlet extends AppServlet {
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.getRequestDispatcher("/WEB-INF/views/new-product.jsp").forward(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        Application app = application();
+        if (app == null) {
+            showDbError(request, response);
+            return;
+        }
+
+        String name = request.getParameter("name");
+        try {
+            app.productRepository().save(new Product(name));
+            response.sendRedirect(request.getContextPath() + "/products");
+        } catch (RuntimeException e) {
+            request.setAttribute("error", e.getMessage());
+            request.setAttribute("name", name);
+            request.getRequestDispatcher("/WEB-INF/views/new-product.jsp")
+                    .forward(request, response);
+        }
+    }
+}

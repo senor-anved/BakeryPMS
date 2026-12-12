@@ -85,8 +85,9 @@ cp postgres/src/main/resources/db.properties.example \
 только для запуска при разработке — в WAR он не попадает, в боевом контейнере
 он уже есть. Для развёртывания WAR кладётся в `webapps` установленного Tomcat 11.
 
-Страницы: `/` — главная, `/ingredients` — список сырья, `/ingredients/new` —
-добавление, `/ingredients/receive` и `/ingredients/writeoff` — приём и списание.
+Страницы: `/` — главная; `/ingredients`, `/ingredients/new`, `/ingredients/receive`,
+`/ingredients/writeoff` — склад сырья; `/products`, `/products/new`,
+`/products/writeoff`, `/products/delete` — изделия; `/hello` — проверка сервлета.
 
 ## Тесты
 

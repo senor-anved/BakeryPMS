@@ -64,4 +64,40 @@
         <servlet-name>stock</servlet-name>
         <url-pattern>/ingredients/writeoff</url-pattern>
     </servlet-mapping>
+
+    <servlet>
+        <servlet-name>products</servlet-name>
+        <servlet-class>org.bakery.favorite.web.ProductsServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>products</servlet-name>
+        <url-pattern>/products</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>newProduct</servlet-name>
+        <servlet-class>org.bakery.favorite.web.NewProductServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>newProduct</servlet-name>
+        <url-pattern>/products/new</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>productWriteOff</servlet-name>
+        <servlet-class>org.bakery.favorite.web.ProductWriteOffServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>productWriteOff</servlet-name>
+        <url-pattern>/products/writeoff</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>deleteProduct</servlet-name>
+        <servlet-class>org.bakery.favorite.web.DeleteProductServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>deleteProduct</servlet-name>
+        <url-pattern>/products/delete</url-pattern>
+    </servlet-mapping>
 </web-app>

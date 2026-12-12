@@ -10,6 +10,7 @@
 <p>Учёт производства в пекарне.</p>
 <ul>
     <li><a href="ingredients">Сырьё на складе</a></li>
+    <li><a href="products">Изделия</a></li>
     <li><a href="hello">Проверка сервлета и JSP</a></li>
 </ul>
 </body>
