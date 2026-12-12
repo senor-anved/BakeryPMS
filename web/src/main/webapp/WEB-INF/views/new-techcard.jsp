@@ -6,18 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — новая техкарта</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        label { display: block; margin-bottom: 0.8rem; }
-        input, select { padding: 0.3rem; font-size: 1rem; }
-        .error { color: #b00020; }
-        .hint { color: #777; }
-        table { border-collapse: collapse; }
-        td { padding: 0.2rem 0.4rem; }
-        button { margin-top: 0.6rem; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Новая техкарта</h1>
 
 <c:if test="${not empty error}">

@@ -6,18 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — техкарты</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        table { border-collapse: collapse; min-width: 28rem; margin-bottom: 1.5rem; }
-        th, td { padding: 0.4rem 0.8rem; border-bottom: 1px solid #ddd; text-align: left; }
-        th { background: #f5f5f5; }
-        td.num { text-align: right; font-variant-numeric: tabular-nums; }
-        .hint { color: #777; }
-        nav a { margin-right: 1rem; }
-        h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Техкарты</h1>
 
 <nav>
@@ -45,6 +37,11 @@
         </c:forEach>
         </tbody>
     </table>
+    <form class="inline" method="post" action="${cp}/techcards/delete"
+          onsubmit="return confirm('Удалить техкарту?');">
+        <input type="hidden" name="id" value="${card.id}">
+        <button type="submit">Удалить техкарту</button>
+    </form>
 </c:forEach>
 
 <c:if test="${empty cards}">

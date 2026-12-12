@@ -1,21 +1,16 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="cp" value="${pageContext.request.contextPath}"/>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — сырьё</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        table { border-collapse: collapse; min-width: 32rem; }
-        th, td { padding: 0.4rem 0.8rem; border-bottom: 1px solid #ddd; text-align: left; }
-        th { background: #f5f5f5; }
-        td.num { text-align: right; font-variant-numeric: tabular-nums; }
-        .empty { color: #777; font-style: italic; }
-        nav a { margin-right: 1rem; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Сырьё</h1>
 
 <nav>

@@ -6,14 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — новое изделие</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        label { display: block; margin-bottom: 0.8rem; }
-        input { padding: 0.3rem; font-size: 1rem; }
-        .error { color: #b00020; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Новое изделие</h1>
 
 <c:if test="${not empty error}">

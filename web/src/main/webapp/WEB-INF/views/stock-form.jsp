@@ -1,19 +1,16 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="cp" value="${pageContext.request.contextPath}"/>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — склад</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        label { display: block; margin-bottom: 0.8rem; }
-        input, select { padding: 0.3rem; font-size: 1rem; }
-        .error { color: #b00020; }
-        .hint { color: #777; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1><c:out value="${title}"/></h1>
 
 <c:if test="${not empty error}">

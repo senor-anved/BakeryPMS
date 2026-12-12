@@ -6,15 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS — списание брака</title>
-    <style>
-        body { font-family: -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #222; }
-        label { display: block; margin-bottom: 0.8rem; }
-        input, select { padding: 0.3rem; font-size: 1rem; }
-        .error { color: #b00020; }
-        .hint { color: #777; }
-    </style>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Списание брака</h1>
 
 <p class="hint">Остаток уменьшится, изделие и техкарта останутся.</p>

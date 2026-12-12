@@ -1,19 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="cp" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <title>BakeryPMS</title>
+    <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>BakeryPMS</h1>
+<p>Учёт производства в пекарне: склад сырья, изделия, техкарты и выпечка.</p>
 <p>Учёт производства в пекарне.</p>
-<ul>
-    <li><a href="ingredients">Сырьё на складе</a></li>
-    <li><a href="products">Изделия</a></li>
-    <li><a href="techcards">Техкарты</a></li>
-    <li><a href="bake">Выпечка</a></li>
-    <li><a href="hello">Проверка сервлета и JSP</a></li>
-</ul>
 </body>
 </html>
