@@ -2,6 +2,7 @@ package org.bakery.favorite.web;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpServletResponse;
 import org.bakery.favorite.core.users.User;
 import org.bakery.favorite.core.security.PasswordHasher;
@@ -38,7 +39,11 @@ public class LoginServlet extends AppServlet {
                 : app.userRepository().findByUsername(username.strip());
 
         if (user.isPresent() && PasswordHasher.matches(password, user.get().getPasswordHash())) {
-            request.getSession().setAttribute(Auth.USER_ATTRIBUTE, user.get());
+            // Защита от session fixation: идентификатор сессии, выданный до входа,
+            // не должен действовать после аутентификации.
+            HttpSession session = request.getSession(true);
+            request.changeSessionId();
+            session.setAttribute(Auth.USER_ATTRIBUTE, user.get());
             response.sendRedirect(request.getContextPath() + "/");
             return;
         }
