@@ -22,7 +22,7 @@
             <thead>
             <tr>
                 <th>Списано</th>
-                <th>Количество</th>
+                <th class="num">Количество</th>
             </tr>
             </thead>
             <tbody>

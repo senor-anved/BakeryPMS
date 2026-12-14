@@ -22,7 +22,7 @@
 <table>
     <thead>
     <tr>
-        <th>ID</th>
+        <th class="num">ID</th>
         <th>Логин</th>
         <th>Роль</th>
         <th>Сброс пароля</th>

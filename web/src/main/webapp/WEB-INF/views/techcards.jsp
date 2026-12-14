@@ -30,7 +30,7 @@
         <thead>
         <tr>
             <th>Сырьё</th>
-            <th>Количество</th>
+            <th class="num">Количество</th>
         </tr>
         </thead>
         <tbody>

@@ -29,9 +29,9 @@
 <table>
     <thead>
     <tr>
-        <th>ID</th>
+        <th class="num">ID</th>
         <th>Название</th>
-        <th>Остаток</th>
+        <th class="num">Остаток</th>
         <th></th>
     </tr>
     </thead>
