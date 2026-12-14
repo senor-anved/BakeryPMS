@@ -12,9 +12,10 @@
 <jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 <h1>Изделия</h1>
 
-<nav>
+<nav class="page-nav">
     <a href="${cp}/products/new">Добавить изделие</a>
     <a href="${cp}/products/writeoff">Списать брак</a>
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="${cp}/ingredients">Сырьё</a>
     <a href="${cp}/techcards">Техкарты</a>
     <a href="${cp}/bake">Выпечка</a>

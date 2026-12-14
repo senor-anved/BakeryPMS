@@ -17,10 +17,11 @@
 </c:if>
 <h1>Сырьё</h1>
 
-<nav>
+<nav class="page-nav">
     <a href="${pageContext.request.contextPath}/ingredients/new">Добавить сырьё</a>
     <a href="${pageContext.request.contextPath}/ingredients/receive">Принять</a>
     <a href="${pageContext.request.contextPath}/ingredients/writeoff">Списать</a>
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="${pageContext.request.contextPath}/products">Изделия</a>
     <a href="${pageContext.request.contextPath}/techcards">Техкарты</a>
 </nav>

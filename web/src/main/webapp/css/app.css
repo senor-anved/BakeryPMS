@@ -15,88 +15,81 @@ h2 {
     margin: 1.2rem 0 0.4rem;
 }
 
-nav {
-    margin-bottom: 1.2rem;
-    padding-bottom: 0.8rem;
-    border-bottom: 1px solid #eee;
+/* Шапка сайта: на всю ширину, «хлебный» фон, прямоугольные кнопки. */
+.site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 -2rem 1.5rem;
+    padding: 0.7rem 2rem;
+    background: #d3a96f;
+    border-bottom: 2px solid #a97f4a;
 }
 
-nav a {
-    margin-right: 1rem;
+.site-nav a {
+    display: inline-block;
+    padding: 0.35rem 0.85rem;
+    background: #f6e7c8;
+    border: 1px solid #8b6437;
+    color: #3b2a16;
+    text-decoration: none;
 }
 
-table {
-    border-collapse: collapse;
-    min-width: 28rem;
-    margin-bottom: 1.5rem;
+.site-nav a:hover {
+    background: #fff3da;
 }
 
-th, td {
-    padding: 0.4rem 0.8rem;
-    border-bottom: 1px solid #ddd;
-    text-align: left;
-    vertical-align: top;
+.site-nav .user {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #3b2a16;
 }
 
-th {
-    background: #f5f5f5;
-}
-
-td.num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-
-label {
-    display: block;
-    margin-bottom: 0.8rem;
-}
-
-input, select {
-    padding: 0.3rem;
-    font-size: 1rem;
-}
-
-button {
-    padding: 0.35rem 0.9rem;
-    font-size: 0.95rem;
+.site-nav .user button {
+    padding: 0.2rem 0.6rem;
+    background: #f6e7c8;
+    border: 1px solid #8b6437;
+    color: #3b2a16;
     cursor: pointer;
 }
 
-form.inline {
-    display: inline;
-    margin: 0;
+/* Кнопки раздела: бежевые прямоугольники. */
+.page-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.2rem;
 }
 
-.error {
-    color: #b00020;
+.page-nav a {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    background: #f0e2c6;
+    border: 1px solid #9c7b52;
+    color: #3b2a16;
+    text-decoration: none;
 }
 
-.hint {
-    color: #777;
+.page-nav a:hover {
+    background: #faf0dc;
 }
 
-.empty {
-    color: #777;
-    font-style: italic;
+/* Вертикальная черта между кнопками раздела и ссылками на другие разделы. */
+.nav-sep {
+    display: inline-block;
+    width: 1px;
+    align-self: stretch;
+    min-height: 1.6rem;
+    background: #9c7b52;
+    margin: 0 0.5rem;
 }
 
-.flash {
-    color: #1b5e20;
-    background: #e8f5e9;
-    padding: 0.5rem 0.8rem;
-    border-radius: 4px;
-    margin-bottom: 1rem;
-}
-
-nav .user {
-    float: right;
-    color: #555;
-}
-
-nav .user button {
-    margin-left: 0.5rem;
-    padding: 0.15rem 0.6rem;
+nav a {
+    margin-right: 0;
 }
 
 /* Общий шрифт для полей: браузеры не наследуют его автоматически. */

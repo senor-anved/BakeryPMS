@@ -16,9 +16,10 @@
 </c:if>
 <h1>Техкарты</h1>
 
-<nav>
+<nav class="page-nav">
     <a href="${cp}/techcards/new">Создать техкарту</a>
     <a href="${cp}/bake">Испечь партию</a>
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="${cp}/ingredients">Сырьё</a>
     <a href="${cp}/products">Изделия</a>
 </nav>
