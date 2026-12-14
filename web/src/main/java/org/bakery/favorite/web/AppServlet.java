@@ -17,6 +17,14 @@ public abstract class AppServlet extends HttpServlet {
         return (Application) getServletContext().getAttribute(Application.ATTRIBUTE);
     }
 
+    protected void showForbidden(HttpServletRequest request, HttpServletResponse response,
+                                 String message) throws ServletException, IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        request.setAttribute("message", message);
+        request.getRequestDispatcher("/WEB-INF/views/access-denied.jsp")
+                .forward(request, response);
+    }
+
     protected void showDbError(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         Object error = getServletContext().getAttribute(Application.STARTUP_ERROR);

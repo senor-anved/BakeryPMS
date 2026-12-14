@@ -29,5 +29,7 @@
     </label>
     <button type="submit">Войти</button>
 </form>
+
+<p>Нет учётной записи? <a href="${cp}/register">Зарегистрироваться</a></p>
 </body>
 </html>

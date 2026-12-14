@@ -78,11 +78,4 @@ public class UsersServlet extends AppServlet {
         request.getRequestDispatcher("/WEB-INF/views/users.jsp").forward(request, response);
     }
 
-    private void showForbidden(HttpServletRequest request, HttpServletResponse response,
-                               String message) throws ServletException, IOException {
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        request.setAttribute("message", message);
-        request.getRequestDispatcher("/WEB-INF/views/access-denied.jsp")
-                .forward(request, response);
-    }
 }

@@ -113,6 +113,7 @@ class WebAppTest {
     @BeforeEach
     void cleanDatabase() throws Exception {
         truncate();
+        deleteOtherUsers();
         // пароль администратора может быть изменён предыдущим тестом — возвращаем известный
         createUser("admin", "admin", "ADMIN");
         loginAsAdmin();
@@ -426,6 +427,70 @@ class WebAppTest {
         assertTrue(get("/products").body().contains("Изделий пока нет"));
     }
 
+    @Test
+    @DisplayName("регистрация создаёт пекаря и сразу входит")
+    void registrationCreatesBakerAndLogsIn() throws Exception {
+        HttpClient client = newClient();
+
+        HttpResponse<String> response = postForm(client, "/register", Map.of(
+                "username", "new-baker", "password", "baker-pass-1",
+                "confirm", "baker-pass-1"));
+
+        assertEquals(302, response.statusCode());
+        assertEquals("/", locationPath(response));
+        assertEquals("BAKER", roleOf("new-baker"));
+        assertEquals(200, get(client, "/").statusCode(), "после регистрации должен быть вход");
+    }
+
+    @Test
+    @DisplayName("повторный логин при регистрации отвергается")
+    void registrationDuplicateRejected() throws Exception {
+        createUser("taken", "pass-pass-1", "BAKER");
+
+        HttpResponse<String> response = postForm(newClient(), "/register", Map.of(
+                "username", "taken", "password", "pass-pass-1", "confirm", "pass-pass-1"));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("уже занят"), response.body());
+    }
+
+    @Test
+    @DisplayName("слабый пароль при регистрации отвергается")
+    void registrationWeakPasswordRejected() throws Exception {
+        HttpResponse<String> response = postForm(newClient(), "/register", Map.of(
+                "username", "weak", "password", "short", "confirm", "short"));
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("не короче"), response.body());
+    }
+
+    @Test
+    @DisplayName("администратор создаёт пользователя с выбранной ролью")
+    void adminCreatesUserWithRole() throws Exception {
+        HttpResponse<String> created = postForm("/users/new", Map.of(
+                "username", "manager1", "role", "MANAGER",
+                "password", "manager-pass", "confirm", "manager-pass"));
+
+        assertEquals(302, created.statusCode());
+        assertEquals("/users", locationPath(created));
+        assertEquals("MANAGER", roleOf("manager1"));
+
+        HttpClient manager = newClient();
+        assertEquals(302, postForm(manager, "/login",
+                Map.of("username", "manager1", "password", "manager-pass")).statusCode());
+    }
+
+    @Test
+    @DisplayName("пекарь не попадает на форму создания пользователя")
+    void bakerCannotCreateUsers() throws Exception {
+        createUser("baker4", "baker-pass", "BAKER");
+        HttpClient baker = newClient();
+        assertEquals(302, postForm(baker, "/login",
+                Map.of("username", "baker4", "password", "baker-pass")).statusCode());
+
+        assertEquals(403, get(baker, "/users/new").statusCode());
+    }
+
     // --- вспомогательное ---
 
     private static HttpClient newClient() {
@@ -544,6 +609,25 @@ class WebAppTest {
 
     private static String locationPath(HttpResponse<String> response) {
         return URI.create(response.headers().firstValue("Location").orElseThrow()).getPath();
+    }
+
+    private static void deleteOtherUsers() throws SQLException {
+        try (Connection connection = database.open();
+             Statement statement = connection.createStatement()) {
+            statement.execute("DELETE FROM users WHERE username <> 'admin'");
+        }
+    }
+
+    private static String roleOf(String username) throws SQLException {
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT role FROM users WHERE username = ?")) {
+            statement.setString(1, username);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next(), "нет пользователя " + username);
+                return resultSet.getString(1);
+            }
+        }
     }
 
     private static long count(String table) throws SQLException {

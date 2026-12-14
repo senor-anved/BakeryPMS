@@ -13,6 +13,8 @@
 
 <h1>Пользователи</h1>
 
+<nav><a href="${cp}/users/new">Создать пользователя</a></nav>
+
 <c:if test="${not empty error}">
     <p class="error"><c:out value="${error}"/></p>
 </c:if>

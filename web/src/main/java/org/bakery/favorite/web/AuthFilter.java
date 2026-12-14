@@ -20,7 +20,7 @@ import java.util.List;
  */
 public class AuthFilter implements Filter {
 
-    private static final List<String> OPEN_PATHS = List.of("/login", "/logout");
+    private static final List<String> OPEN_PATHS = List.of("/login", "/logout", "/register");
     private static final String STATIC_PREFIX = "/css/";
 
     @Override

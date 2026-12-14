@@ -15,6 +15,15 @@ final class FormValues {
         }
     }
 
+    /** Обязательный текст из формы. */
+    static String text(String raw, String subject) {
+        String value = raw == null ? "" : raw.strip();
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("Не заполнено поле: " + subject);
+        }
+        return value;
+    }
+
     /** Положительное целое из формы. */
     static long positive(String raw, String subject) {
         long value;
