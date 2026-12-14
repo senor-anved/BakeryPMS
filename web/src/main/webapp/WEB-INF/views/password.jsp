@@ -11,6 +11,9 @@
 <body>
 <jsp:include page="/WEB-INF/views/fragments/nav.jsp"/>
 
+<div class="auth-page">
+<div class="auth-card">
+
 <h1>Смена пароля</h1>
 
 <c:if test="${not empty error}">
@@ -18,7 +21,7 @@
 </c:if>
 
 <form method="post" action="${cp}/password">
-            <input type="hidden" name="csrf" value="${csrf}"/>
+    <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Текущий пароль
         <br>
@@ -38,5 +41,7 @@
 </form>
 
 <p class="hint">Минимум 8 символов. Новый пароль не должен совпадать с текущим.</p>
+</div>
+</div>
 </body>
 </html>

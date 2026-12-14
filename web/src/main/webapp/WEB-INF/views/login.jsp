@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="${cp}/css/app.css">
 </head>
 <body>
+<div class="auth-page">
+<div class="auth-card">
 <h1>Вход в BakeryPMS</h1>
 
 <c:if test="${not empty error}">
@@ -16,7 +18,7 @@
 </c:if>
 
 <form method="post" action="${cp}/login">
-            <input type="hidden" name="csrf" value="${csrf}"/>
+    <input type="hidden" name="csrf" value="${csrf}"/>
     <label>
         Логин
         <br>
@@ -31,5 +33,7 @@
 </form>
 
 <p>Нет учётной записи? <a href="${cp}/register">Зарегистрироваться</a></p>
+</div>
+</div>
 </body>
 </html>
