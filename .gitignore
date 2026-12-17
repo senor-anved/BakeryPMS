@@ -46,3 +46,4 @@ db.properties
 
 # Локальный GRADLE_USER_HOME для сборки под песочницей
 .gradle-home/
+docs/instructions/*
