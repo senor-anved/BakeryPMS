@@ -1,6 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="cp" value="${pageContext.request.contextPath}"/>
+<c:set var="canCatalog" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'MANAGER'}"/>
+<c:set var="canStock" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'STOREKEEPER'}"/>
+<c:set var="canBake" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'BAKER'}"/>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13,9 +16,15 @@
 <h1>Изделия</h1>
 
 <nav class="page-nav">
-    <a href="${cp}/products/new">Добавить изделие</a>
-    <a href="${cp}/products/writeoff">Списать брак</a>
-    <span class="nav-sep" aria-hidden="true"></span>
+    <c:if test="${canCatalog}">
+        <a href="${cp}/products/new">Добавить изделие</a>
+    </c:if>
+    <c:if test="${canStock}">
+        <a href="${cp}/products/writeoff">Списать брак</a>
+    </c:if>
+    <c:if test="${canCatalog or canStock}">
+        <span class="nav-sep" aria-hidden="true"></span>
+    </c:if>
     <a href="${cp}/ingredients">Сырьё</a>
     <a href="${cp}/techcards">Техкарты</a>
     <a href="${cp}/bake">Выпечка</a>
@@ -41,12 +50,14 @@
             <td><c:out value="${row.name}"/></td>
             <td class="num"><c:out value="${row.stockText}"/></td>
             <td>
-                <form class="inline" method="post" action="${cp}/products/delete"
-                      onsubmit="return confirm('Удалить изделие и его техкарту?');">
-            <input type="hidden" name="csrf" value="${csrf}"/>
-                    <input type="hidden" name="id" value="${row.id}">
-                    <button type="submit">Удалить</button>
-                </form>
+                <c:if test="${canCatalog}">
+                    <form class="inline" method="post" action="${cp}/products/delete"
+                          onsubmit="return confirm('Удалить изделие и его техкарту?');">
+                        <input type="hidden" name="csrf" value="${csrf}"/>
+                        <input type="hidden" name="id" value="${row.id}">
+                        <button type="submit">Удалить</button>
+                    </form>
+                </c:if>
             </td>
         </tr>
     </c:forEach>

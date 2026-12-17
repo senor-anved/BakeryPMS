@@ -1,6 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="cp" value="${pageContext.request.contextPath}"/>
+<c:set var="canCatalog" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'MANAGER'}"/>
+<c:set var="canStock" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'STOREKEEPER'}"/>
+<c:set var="canBake" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'BAKER'}"/>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -17,9 +20,15 @@
 <h1>Техкарты</h1>
 
 <nav class="page-nav">
-    <a href="${cp}/techcards/new">Создать техкарту</a>
-    <a href="${cp}/bake">Испечь партию</a>
-    <span class="nav-sep" aria-hidden="true"></span>
+    <c:if test="${canCatalog}">
+        <a href="${cp}/techcards/new">Создать техкарту</a>
+    </c:if>
+    <c:if test="${canBake}">
+        <a href="${cp}/bake">Испечь партию</a>
+    </c:if>
+    <c:if test="${canCatalog or canBake}">
+        <span class="nav-sep" aria-hidden="true"></span>
+    </c:if>
     <a href="${cp}/ingredients">Сырьё</a>
     <a href="${cp}/products">Изделия</a>
 </nav>
@@ -42,12 +51,14 @@
         </c:forEach>
         </tbody>
     </table>
-    <form class="inline" method="post" action="${cp}/techcards/delete"
-          onsubmit="return confirm('Удалить техкарту?');">
+    <c:if test="${canCatalog}">
+        <form class="inline" method="post" action="${cp}/techcards/delete"
+              onsubmit="return confirm('Удалить техкарту?');">
             <input type="hidden" name="csrf" value="${csrf}"/>
-        <input type="hidden" name="id" value="${card.id}">
-        <button type="submit">Удалить техкарту</button>
-    </form>
+            <input type="hidden" name="id" value="${card.id}">
+            <button type="submit">Удалить техкарту</button>
+        </form>
+    </c:if>
 </c:forEach>
 
 <c:if test="${empty cards}">

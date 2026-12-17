@@ -33,7 +33,12 @@ public class NewTechCardServlet extends AppServlet {
             showDbError(request, response);
             return;
         }
-        showForm(app, request, response);
+        try {
+            Auth.requireAny(request, Role.ADMIN, Role.MANAGER);
+            showForm(app, request, response);
+        } catch (SecurityException e) {
+            showForbidden(request, response, e.getMessage());
+        }
     }
 
     @Override

@@ -491,6 +491,48 @@ class WebAppTest {
         assertEquals(403, get(baker, "/users/new").statusCode());
     }
 
+    @Test
+    @DisplayName("пекарь не видит кнопок справочников и получает 403 на их формах")
+    void bakerSeesOnlyBakeActions() throws Exception {
+        createUser("baker5", "baker-pass", "BAKER");
+        HttpClient baker = newClient();
+        login(baker, "baker5", "baker-pass");
+
+        String page = get(baker, "/ingredients").body();
+        assertTrue(!page.contains("Добавить сырьё"), "кнопка добавления видна пекарю");
+        assertTrue(!page.contains("Принять"), "кнопка приёма видна пекарю");
+        assertEquals(403, get(baker, "/ingredients/new").statusCode());
+    }
+
+    @Test
+    @DisplayName("кладовщик видит складские кнопки, но не добавление сырья")
+    void storekeeperSeesStockActions() throws Exception {
+        createUser("keeper", "keeper-pass", "STOREKEEPER");
+        HttpClient keeper = newClient();
+        login(keeper, "keeper", "keeper-pass");
+
+        String page = get(keeper, "/ingredients").body();
+        assertTrue(page.contains("Принять"), page);
+        assertTrue(!page.contains("Добавить сырьё"), "добавление не для кладовщика");
+        assertEquals(200, get(keeper, "/ingredients/receive").statusCode());
+        assertEquals(403, get(keeper, "/ingredients/new").statusCode());
+    }
+
+    @Test
+    @DisplayName("менеджер видит справочники, но не получает доступ к приёму и выпечке")
+    void managerSeesCatalogActions() throws Exception {
+        createUser("buyer", "buyer-pass", "MANAGER");
+        HttpClient manager = newClient();
+        login(manager, "buyer", "buyer-pass");
+
+        String page = get(manager, "/ingredients").body();
+        assertTrue(page.contains("Добавить сырьё"), page);
+        assertTrue(!page.contains("Принять"), "складские кнопки не для менеджера");
+        assertEquals(200, get(manager, "/ingredients/new").statusCode());
+        assertEquals(403, get(manager, "/ingredients/receive").statusCode());
+        assertEquals(403, get(manager, "/bake").statusCode());
+    }
+
     // --- вспомогательное ---
 
     private static HttpClient newClient() {
@@ -499,6 +541,13 @@ class WebAppTest {
                 .cookieHandler(new CookieManager())
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
+    }
+
+    private static void login(HttpClient client, String username, String password)
+            throws Exception {
+        HttpResponse<String> response = postForm(client, "/login",
+                Map.of("username", username, "password", password));
+        assertEquals(302, response.statusCode(), response.body());
     }
 
     private static void loginAsAdmin() throws Exception {

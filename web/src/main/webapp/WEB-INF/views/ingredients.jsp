@@ -1,6 +1,9 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="cp" value="${pageContext.request.contextPath}"/>
+<c:set var="canCatalog" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'MANAGER'}"/>
+<c:set var="canStock" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'STOREKEEPER'}"/>
+<c:set var="canBake" value="${sessionScope.currentUser.role == 'ADMIN' or sessionScope.currentUser.role == 'BAKER'}"/>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="ru">
@@ -18,12 +21,18 @@
 <h1>Сырьё</h1>
 
 <nav class="page-nav">
-    <a href="${pageContext.request.contextPath}/ingredients/new">Добавить сырьё</a>
-    <a href="${pageContext.request.contextPath}/ingredients/receive">Принять</a>
-    <a href="${pageContext.request.contextPath}/ingredients/writeoff">Списать</a>
-    <span class="nav-sep" aria-hidden="true"></span>
-    <a href="${pageContext.request.contextPath}/products">Изделия</a>
-    <a href="${pageContext.request.contextPath}/techcards">Техкарты</a>
+    <c:if test="${canCatalog}">
+        <a href="${cp}/ingredients/new">Добавить сырьё</a>
+    </c:if>
+    <c:if test="${canStock}">
+        <a href="${cp}/ingredients/receive">Принять</a>
+        <a href="${cp}/ingredients/writeoff">Списать</a>
+    </c:if>
+    <c:if test="${canCatalog or canStock}">
+        <span class="nav-sep" aria-hidden="true"></span>
+    </c:if>
+    <a href="${cp}/products">Изделия</a>
+    <a href="${cp}/techcards">Техкарты</a>
 </nav>
 
 <table>
@@ -42,12 +51,14 @@
             <td><c:out value="${row.name}"/></td>
             <td class="num"><c:out value="${row.stockText}"/></td>
             <td>
-                <form class="inline" method="post" action="${cp}/ingredients/delete"
-                      onsubmit="return confirm('Удалить сырьё из справочника?');">
-            <input type="hidden" name="csrf" value="${csrf}"/>
-                    <input type="hidden" name="id" value="${row.id}">
-                    <button type="submit">Удалить</button>
-                </form>
+                <c:if test="${canCatalog}">
+                    <form class="inline" method="post" action="${cp}/ingredients/delete"
+                          onsubmit="return confirm('Удалить сырьё из справочника?');">
+                        <input type="hidden" name="csrf" value="${csrf}"/>
+                        <input type="hidden" name="id" value="${row.id}">
+                        <button type="submit">Удалить</button>
+                    </form>
+                </c:if>
             </td>
         </tr>
     </c:forEach>

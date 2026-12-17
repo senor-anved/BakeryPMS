@@ -29,7 +29,12 @@ public class StockServlet extends AppServlet {
             showDbError(request, response);
             return;
         }
-        showForm(app, request, response);
+        try {
+            Auth.requireAny(request, Role.ADMIN, Role.STOREKEEPER);
+            showForm(app, request, response);
+        } catch (SecurityException e) {
+            showForbidden(request, response, e.getMessage());
+        }
     }
 
     @Override

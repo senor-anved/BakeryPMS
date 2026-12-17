@@ -14,7 +14,12 @@ public class NewProductServlet extends AppServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        request.getRequestDispatcher("/WEB-INF/views/new-product.jsp").forward(request, response);
+        try {
+            Auth.requireAny(request, Role.ADMIN, Role.MANAGER);
+            request.getRequestDispatcher("/WEB-INF/views/new-product.jsp").forward(request, response);
+        } catch (SecurityException e) {
+            showForbidden(request, response, e.getMessage());
+        }
     }
 
     @Override
