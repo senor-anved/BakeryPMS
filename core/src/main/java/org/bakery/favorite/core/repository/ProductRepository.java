@@ -2,6 +2,7 @@ package org.bakery.favorite.core.repository;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Product;
 
 import java.util.List;
@@ -40,4 +41,23 @@ public interface ProductRepository {
 
     /** Удалить изделие по id. Если записи нет, ничего не происходит. */
     void deleteById(long id);
+
+    /**
+     * Принять изделия на склад: остаток увеличивается одной операцией хранения.
+     *
+     * @return снимок записи после изменения
+     * @throws EntityNotFoundException  если записи нет
+     * @throws IllegalArgumentException если количество не положительное
+     */
+    Product receive(long id, long count);
+
+    /**
+     * Списать изделия: проверка остатка и уменьшение — одна операция хранения.
+     *
+     * @return снимок записи после изменения
+     * @throws EntityNotFoundException  если записи нет
+     * @throws IllegalArgumentException если количество не положительное
+     * @throws InsufficientStockException если остатка не хватает; остаток не меняется
+     */
+    Product writeOff(long id, long count);
 }

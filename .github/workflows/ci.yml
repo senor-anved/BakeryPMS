@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bakery
+          POSTGRES_PASSWORD: bakery
+          POSTGRES_DB: bakery
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Тестовая база и параметры подключения
+        env:
+          PGPASSWORD: bakery
+        run: |
+          psql -h localhost -U bakery -d bakery -c "CREATE DATABASE bakery_test"
+          mkdir -p postgres/src/main/resources
+          cat > postgres/src/main/resources/db.properties <<'EOF'
+          jdbc.url=jdbc:postgresql://localhost:5432/bakery
+          jdbc.test.url=jdbc:postgresql://localhost:5432/bakery_test
+          jdbc.user=bakery
+          jdbc.password=bakery
+          EOF
+
+      - name: Сборка и тесты
+        run: ./gradlew build --console=plain

@@ -1,0 +1,71 @@
+plugins {
+    id 'war'
+}
+
+def tomcatVersion = '11.0.30'
+
+configurations {
+    // Tomcat нужен только для локального запуска: в WAR он не попадает,
+    // потому что в боевом контейнере Tomcat уже есть.
+    tomcat
+}
+
+dependencies {
+    implementation project(':core')
+    implementation project(':postgres')
+
+    // JSTL — стандартная библиотека тегов Jakarta: циклы и условия в JSP без скриптлетов.
+    // Servlet API из её зависимостей исключаем: Tomcat 11 приносит свой (6.1),
+    // а смесь 6.0 и 6.1 в classpath даёт AbstractMethodError на ResponseFacade.
+    implementation('jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.2') {
+        exclude group: 'jakarta.servlet', module: 'jakarta.servlet-api'
+        exclude group: 'jakarta.el', module: 'jakarta.el-api'
+    }
+    implementation('org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1') {
+        // EL и JSP API тоже предоставляет контейнер: Tomcat 11 несёт EL 6.0,
+        // а JSTL тянет 5.0 — смешивать нельзя.
+        exclude group: 'jakarta.el'
+        exclude group: 'jakarta.servlet.jsp'
+    }
+
+    // API сервлетов предоставляет контейнер, поэтому в WAR его не кладём.
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.1.0'
+    compileOnly "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+
+    tomcat "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+    tomcat "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatVersion}"
+    tomcat 'org.eclipse.jdt:ecj:3.47.0'
+
+    // Тесты поднимают встроенный Tomcat и проверяют страницы по HTTP.
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-core:${tomcatVersion}"
+    testImplementation "org.apache.tomcat.embed:tomcat-embed-jasper:${tomcatVersion}"
+    testRuntimeOnly 'org.eclipse.jdt:ecj:3.47.0'
+}
+
+tasks.named('test') {
+    dependsOn 'explodedWar'
+    systemProperty 'webapp.dir', layout.buildDirectory.dir('exploded').get().asFile.absolutePath
+    testLogging {
+        events 'failed'
+        exceptionFormat 'short'
+    }
+}
+
+// Распакованный WAR: встроенный Tomcat поднимает его как обычное веб-приложение.
+// Библиотеки оказываются в WEB-INF/lib — иначе Jasper не найдёт TLD-файлы JSTL.
+tasks.register('explodedWar', Sync) {
+    group = 'application'
+    description = 'Распаковывает WAR в build/exploded для запуска встроенным Tomcat'
+    dependsOn 'war'
+    from { zipTree(tasks.named('war').get().archiveFile.get().asFile) }
+    into layout.buildDirectory.dir('exploded')
+}
+
+tasks.register('run', JavaExec) {
+    group = 'application'
+    description = 'Запускает встроенный Tomcat 11 на http://localhost:8080'
+    dependsOn 'explodedWar'
+    mainClass = 'org.bakery.favorite.web.WebServer'
+    classpath = sourceSets.main.runtimeClasspath + configurations.tomcat
+    standardInput = System.in
+}

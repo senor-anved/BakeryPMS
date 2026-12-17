@@ -3,7 +3,10 @@ plugins {
 }
 
 dependencies {
+    // inmemory нужен для режима --memory
     implementation project(':inmemory')
+    // postgres — основное хранилище этапа 2
+    implementation project(':postgres')
 }
 
 application {

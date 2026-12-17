@@ -81,6 +81,28 @@ public class InMemoryProductRepository implements ProductRepository {
         storage.remove(id);
     }
 
+    @Override
+    public Product receive(long id, long count) {
+        Product stored = requireStored(id);
+        stored.receive(count);
+        return copy(stored);
+    }
+
+    @Override
+    public Product writeOff(long id, long count) {
+        Product stored = requireStored(id);
+        stored.writeOff(count);
+        return copy(stored);
+    }
+
+    private Product requireStored(long id) {
+        Product stored = storage.get(id);
+        if (stored == null) {
+            throw new EntityNotFoundException("Изделие", id);
+        }
+        return stored;
+    }
+
     /**
      * Занято ли название другой записью.
      *

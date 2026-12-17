@@ -2,6 +2,7 @@ package org.bakery.favorite.inmemory;
 
 import org.bakery.favorite.core.exception.DuplicateNameException;
 import org.bakery.favorite.core.exception.EntityNotFoundException;
+import org.bakery.favorite.core.exception.InsufficientStockException;
 import org.bakery.favorite.core.model.Ingredient;
 import org.bakery.favorite.core.model.UnitType;
 import org.junit.jupiter.api.BeforeEach;
@@ -178,5 +179,35 @@ class InMemoryIngredientRepositoryTest {
     @DisplayName("null не принимается")
     void nullRejected() {
         assertThrows(IllegalArgumentException.class, () -> repository.save(null));
+    }
+
+    @Test
+    @DisplayName("receive и writeOff меняют остаток одной операцией")
+    void stockChanges() {
+        Ingredient saved = repository.save(ingredient("Мука"));
+
+        assertEquals(1_000_000, repository.receive(idOf(saved), 1_000_000).getStock());
+        assertEquals(700_000, repository.writeOff(idOf(saved), 300_000).getStock());
+        assertEquals(700_000, repository.findById(idOf(saved)).orElseThrow().getStock());
+    }
+
+    @Test
+    @DisplayName("списание больше остатка оставляет остаток прежним")
+    void writeOffTooMuchKeepsStock() {
+        Ingredient saved = repository.save(ingredient("Мука"));
+        repository.receive(idOf(saved), 100_000);
+
+        InsufficientStockException error = assertThrows(InsufficientStockException.class,
+                () -> repository.writeOff(idOf(saved), 200_000));
+
+        assertEquals("Мука", error.getIngredientName());
+        assertEquals(100_000, repository.findById(idOf(saved)).orElseThrow().getStock());
+    }
+
+    @Test
+    @DisplayName("операции остатка по неизвестному id — ошибка")
+    void stockChangeUnknownIdRejected() {
+        assertThrows(EntityNotFoundException.class, () -> repository.receive(999, 1000));
+        assertThrows(EntityNotFoundException.class, () -> repository.writeOff(999, 1000));
     }
 }

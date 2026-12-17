@@ -10,7 +10,6 @@ import org.bakery.favorite.core.repository.IngredientRepository;
 import org.bakery.favorite.core.repository.ProductRepository;
 import org.bakery.favorite.core.repository.TechCardRepository;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -66,7 +65,8 @@ public class BakeService {
         Map<Ingredient, Long> requirement = techCard.calculateRequirement(count);
 
         // Шаг 1. Проверка: перечитываем каждое сырьё по id, чтобы видеть актуальный остаток.
-        Map<Long, Ingredient> fresh = new LinkedHashMap<>();
+        // Нужна, чтобы при нехватке не списать ничего: списание и проверка в одном
+        // цикле оставили бы склад с половиной списанного сырья.
         for (Map.Entry<Ingredient, Long> entry : requirement.entrySet()) {
             Ingredient stored = entry.getKey();
             long need = entry.getValue();
@@ -77,14 +77,12 @@ public class BakeService {
                 throw new InsufficientStockException(actual.getName(), need, actual.getStock(),
                         actual.getUnitType());
             }
-            fresh.put(actual.getId(), actual);
         }
 
         // Шаг 2. Изменения: только после того, как проверены все позиции.
+        // Списание атомарное: база сама перепроверит остаток в момент изменения.
         for (Map.Entry<Ingredient, Long> entry : requirement.entrySet()) {
-            Ingredient actual = fresh.get(entry.getKey().getId());
-            actual.writeOff(entry.getValue());
-            ingredientRepository.save(actual);
+            ingredientRepository.writeOff(entry.getKey().getId(), entry.getValue());
         }
 
         product.receive(count);

@@ -76,9 +76,13 @@ public class ConsoleMenu {
                     case "4" -> writeOffIngredient();
                     case "5" -> showProducts();
                     case "6" -> addProduct();
-                    case "7" -> showTechCards();
-                    case "8" -> createTechCard();
-                    case "9" -> bake();
+                    case "7" -> writeOffProduct();
+                    case "8" -> showTechCards();
+                    case "9" -> createTechCard();
+                    case "10" -> bake();
+                    case "11" -> deleteIngredient();
+                    case "12" -> deleteProduct();
+                    case "13" -> deleteTechCard();
                     default -> console.print("Нет такой команды");
                 }
             } catch (RuntimeException e) {
@@ -96,9 +100,13 @@ public class ConsoleMenu {
         console.print("4. Списать сырьё");
         console.print("5. Список изделий");
         console.print("6. Добавить изделие");
-        console.print("7. Список техкарт");
-        console.print("8. Создать техкарту");
-        console.print("9. Испечь партию");
+        console.print("7. Списать изделие (брак)");
+        console.print("8. Список техкарт");
+        console.print("9. Создать техкарту");
+        console.print("10. Испечь партию");
+        console.print("11. Удалить сырьё");
+        console.print("12. Удалить изделие");
+        console.print("13. Удалить техкарту");
         console.print("0. Выход");
     }
 
@@ -247,6 +255,70 @@ public class ConsoleMenu {
                     .append(Quantity.format(ingredient.getUnitType(), entry.getValue()));
         }
         return text.toString();
+    }
+
+    private void deleteIngredient() {
+        long id = console.askLong("Номер сырья: ");
+        Ingredient ingredient = requireIngredient(id);
+
+        for (TechCard card : techCardRepository.findAll()) {
+            for (TechCardItem item : card.getItems()) {
+                if (item.getIngredient().getId().equals(id)) {
+                    console.print("Сырьё «" + ingredient.getName() + "» входит в техкарту «"
+                            + card.getProduct().getName() + "»: сначала удалите техкарту");
+                    return;
+                }
+            }
+        }
+
+        ingredientRepository.deleteById(id);
+        console.print("Удалено: " + ingredient.getName());
+    }
+
+    private void deleteProduct() {
+        long id = console.askLong("Номер изделия: ");
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
+
+        // Остаток на складе — это не «изделие», а испечённая продукция.
+        // Удалять справочную запись, пока на складе что-то лежит, нельзя:
+        // сначала нужно списать брак или распродать остаток.
+        if (product.getStock() > 0) {
+            console.print("На складе " + product.getStock() + " шт «" + product.getName()
+                    + "». Сначала спишите остаток (команда 7), если это брак");
+            return;
+        }
+
+        boolean hadTechCard = techCardRepository.findByProductId(id).isPresent();
+
+        // Техкарта изделия удаляется вместе с ним: в PostgreSQL это ON DELETE CASCADE,
+        // в памяти — явный шаг, иначе осталась бы карточка с несуществующим изделием.
+        techCardRepository.findByProductId(id)
+                .ifPresent(card -> techCardRepository.deleteById(card.getId()));
+
+        productRepository.deleteById(id);
+        console.print("Удалено: " + product.getName()
+                + (hadTechCard ? " (техкарта тоже удалена)" : ""));
+    }
+
+    /** Списание готовой продукции: брак, порча, списание со склада. */
+    private void writeOffProduct() {
+        long id = console.askLong("Номер изделия: ");
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Изделие", id));
+
+        long count = console.askLong("Сколько штук списать: ");
+        Product saved = inventoryService.writeOffProduct(id, count);
+        console.print(saved.getName() + ": " + saved.getStock() + " шт");
+    }
+
+    private void deleteTechCard() {
+        long id = console.askLong("Номер техкарты: ");
+        TechCard card = techCardRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Техкарта", id));
+
+        techCardRepository.deleteById(id);
+        console.print("Техкарта №" + id + " удалена (" + card.getProduct().getName() + ")");
     }
 
     private UnitType askUnitType() {
